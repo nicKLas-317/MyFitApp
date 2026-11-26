@@ -80,7 +80,7 @@ async function expectReadable(page: Page): Promise<void> {
 }
 
 test.describe('Liste d’ajout par sous-groupe (version 1.58.0)', () => {
-  test('350. Filtre de groupe : sections par sous-groupe, du moins au plus travaillé ; déjà faits du moins récent au plus récent (« il y a N j »), puis « jamais fait » ; lieu de la séance ; « Tous » et recherche inchangés ; dips en pectoraux bas (360 × 800 px)', async ({ page }) => {
+  test('350. Filtre de groupe : sections par sous-groupe, du moins au plus travaillé ; déjà faits du moins récent au plus récent (« il y a N j », chaque prise à sa date), puis « jamais fait » ; lieu de la séance ; « Tous » et recherche inchangés ; dips en pectoraux bas (360 × 800 px)', async ({ page }) => {
     await page.clock.setFixedTime(NOW);
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('./');
@@ -110,8 +110,15 @@ test.describe('Liste d’ajout par sous-groupe (version 1.58.0)', () => {
       ['prises:tirage-vertical', 'jamais fait'],
       ['tractions-assistees', 'jamais fait'],
     ]);
-    // Épaisseur : shrugs, puis les deux prises faites du tirage horizontal ensemble (date de la plus récente).
-    expect(dos[2]!.rows.slice(0, 3)).toEqual([['shrugs', 'il y a 11 j'], ['prises:tirage-horizontal', 'il y a 4 j'], ['rowing-barre', 'jamais fait']]);
+    // Épaisseur (version 1.59.0) : chaque prise faite du tirage horizontal sur sa ligne, à sa date (la serrée, 15 j, en
+    // haut ; la moyenne, 4 j, après les shrugs) ; puis les jamais faits (la prise très large seule).
+    expect(dos[2]!.rows.slice(0, 5)).toEqual([
+      ['tirage-horizontal--prise-serree', 'il y a 15 j'],
+      ['shrugs', 'il y a 11 j'],
+      ['tirage-horizontal', 'il y a 4 j'],
+      ['rowing-barre', 'jamais fait'],
+      ['tirage-horizontal--prise-tres-large', 'jamais fait'],
+    ]);
     // Chaque exercice-variante du dos une seule fois.
     const all = await page.locator('.pick-sub-section').locator('li.pick-item[data-variant], button.grip-chip[data-variant]').evaluateAll((els) => els.map((e) => e.getAttribute('data-variant')));
     expect(new Set(all).size).toBe(all.length);

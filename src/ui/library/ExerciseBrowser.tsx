@@ -48,8 +48,8 @@ interface Listed {
 }
 
 /**
- * Mention d'un exercice à prises (version 1.58.0) : déjà faites, la même pour toutes (date de la plus récente) ; jamais
- * faites, « jamais fait à la salle » dès qu'une prise a été faite à l'autre lieu.
+ * Mention d'un exercice à prises jamais faites (version 1.58.0) : « jamais fait à la salle » dès qu'une prise a été
+ * faite à l'autre lieu. Les prises déjà faites sont chacune sur sa ligne (version 1.59.0).
  */
 const gripWhen = (items: readonly Listed[]) => items.find((i) => i.when?.startsWith('jamais fait '))?.when ?? items[0]?.when;
 
@@ -156,10 +156,10 @@ export function ExerciseBrowser({ query, onPick, below, aside, note, createHref,
             <section key={sec.sub.id} className="pick-tier-section pick-sub-section" data-sub={sec.sub.id}>
               <h2 className="pick-tier">{title}</h2>
               <ul className="pick-list compact" aria-label={title}>
-                {/* Déjà faits puis jamais faits, chacun ses prises regroupées ; fait seulement à l'autre lieu : « jamais fait à
-                    la salle » (choix signalé à l'utilisateur). */}
+                {/* Déjà faits, chaque prise sur sa ligne à sa date (version 1.59.0 : chacune a sa progression), puis jamais
+                    faits, prises regroupées ; fait seulement à l'autre lieu : « jamais fait à la salle ». */}
                 {[
-                  groupGrips(sec.done.map((d): Listed => ({ ref: d.item, when: daysAgoLabel(d.days) }))),
+                  sec.done.map((d) => ({ kind: 'single' as const, item: { ref: d.item, when: daysAgoLabel(d.days) } as Listed })),
                   groupGrips(sec.never.map((n): Listed => ({ ref: n.item, when: n.elsewhere ? `jamais fait ${where}` : 'jamais fait' }))),
                 ]
                   .flat()

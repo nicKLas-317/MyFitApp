@@ -9,7 +9,6 @@ import { subGroupsOf, subGroupWeights, type SubGroup, type SubGroupInfo } from '
 import { compareSessions } from '../engine/replay';
 import { displayName, type VariantRef } from './catalog';
 import { MUSCLE_GROUP_LABELS } from './seed';
-import { gripOf } from './text';
 
 export type PickTier = 'favoris' | 'recents' | 'tous';
 
@@ -166,9 +165,9 @@ export interface SubGroupSection<T> {
  * groupe, du moins travaillé au plus travaillé sur les 4 dernières semaines terminées (`sets`, même calcul que « Par
  * groupe musculaire »), à égalité dans l'ordre des sous-groupes ; chaque exercice-variante une seule fois, dans le
  * sous-groupe qu'il vise le plus (`mainSubGroup`). Dans chaque section : les exercices déjà faits au lieu de la séance
- * (`last`, début de la dernière séance), du moins récent au plus récent ; les prises d'un même exercice prennent la
- * date de la plus récente, pour rester ensemble (elles sont regroupées à l'affichage) ; puis les jamais faits, dans
- * l'ordre reçu (bibliothèque). Seules les sections non vides sont renvoyées.
+ * (`last`, début de la dernière séance), du moins récent au plus récent, chaque prise à sa propre date (version 1.59.0 :
+ * chacune a sa progression ; en 1.58.0, les prises d'un même exercice prenaient la date de la plus récente et étaient
+ * regroupées) ; puis les jamais faits, dans l'ordre reçu (bibliothèque). Seules les sections non vides sont renvoyées.
  */
 export function pickerSubGroupSections<T>(
   items: readonly T[],
@@ -186,20 +185,14 @@ export function pickerSubGroupSections<T>(
     seen.add(id);
     return true;
   });
-  const keyOf = (r: VariantRef) => (gripOf(r.variant.name) ? `grips:${r.exercise.id}` : r.variant.id);
   const order = subGroupsOf(group);
   const sections = order.map((sub) => {
     const mine = unique.filter((item) => mainSubGroup(refOf(item), group) === sub.id);
-    const latest = new Map<string, number>();
-    for (const item of mine) {
-      const t = last.get(refOf(item).variant.id);
-      if (t !== undefined) latest.set(keyOf(refOf(item)), Math.max(latest.get(keyOf(refOf(item))) ?? t, t));
-    }
     const done = mine
       .filter((item) => last.has(refOf(item).variant.id))
-      .map((item, i) => ({ item, i, key: latest.get(keyOf(refOf(item)))!, own: last.get(refOf(item).variant.id)! }))
-      .sort((a, b) => a.key - b.key || a.own - b.own || a.i - b.i)
-      .map((x) => ({ item: x.item, days: daysAgo(x.key, now) }));
+      .map((item, i) => ({ item, i, time: last.get(refOf(item).variant.id)! }))
+      .sort((a, b) => a.time - b.time || a.i - b.i)
+      .map((x) => ({ item: x.item, days: daysAgo(x.time, now) }));
     const never = mine
       .filter((item) => !last.has(refOf(item).variant.id))
       .map((item) => ({ item, elsewhere: elsewhere.has(refOf(item).variant.id) }));

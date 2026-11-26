@@ -97,8 +97,10 @@ describe('Sous-groupes musculaires (§19.15, version 1.54.0)', () => {
     expect(of('chaise')).toEqual({ quadriceps: 1, 'abdo-transverse': H });
     expect(of('crunch-oblique-touche-talons')).toEqual({ 'abdo-obliques': 1 });
     expect(of('planche')).toEqual({ 'abdo-transverse': 1, 'abdo-droit': H });
-    // Groupes d'un exercice de la bibliothèque personnalisés : sa correspondance gardée.
-    expect(subGroupWeights({ id: 'pec-deck', name: 'Mon pec deck', primaryGroup: 'pectoraux', secondaryGroups: ['epaules'] })).toEqual({ 'pec-milieu': 1 });
+    // Groupes d'un exercice de la bibliothèque personnalisés : la correspondance suit les groupes choisis (version
+    // 1.59.0, test 351 ; avant, gardée telle quelle) ; mêmes groupes que la bibliothèque : inchangée.
+    expect(subGroupWeights({ id: 'pec-deck', name: 'Mon pec deck', primaryGroup: 'pectoraux', secondaryGroups: ['epaules'] })).toEqual({ 'pec-milieu': 1, 'ep-avant': H });
+    expect(subGroupWeights({ id: 'pec-deck', name: 'Mon pec deck', primaryGroup: 'pectoraux', secondaryGroups: [] })).toEqual({ 'pec-milieu': 1 });
     // Les cinq exercices personnalisés de l'utilisateur : leur correspondance exacte.
     expect(EXERCISE_SUB_GROUPS['perso-ecarte-lateral-poulie']).toEqual({ 'ep-cote': 1 });
     expect(EXERCISE_SUB_GROUPS['perso-lat-pulldown-machine']).toEqual({ 'dos-largeur': 1 });

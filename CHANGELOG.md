@@ -4,6 +4,12 @@ Ce qui a changé à chaque version de MyFitApp, de la plus récente à la plus a
 
 Les commits sans changement de numéro (documentation, tests, workflow) sont rangés sous la version en cours à ce moment-là.
 
+## 1.59.0 — 26 nov. 2026
+
+Sous-groupes : la règle générale, et les prises à leur date.
+- Les sous-groupes d'un exercice de la bibliothèque suivent les groupes choisis dans l'appli (nouveau principal : son sous-groupe le plus fort à 1 ; ancien principal : un seul à ½ ; groupe retiré : enlevé, sauf les exceptions validées ; groupe ajouté : déduit à ½). Elle remplace le cas particulier des dips (même résultat). Avant, la correspondance du code restait figée
+- Liste d'ajout filtrée : chaque prise déjà faite sur sa ligne, à sa date (avant, regroupées à la date de la plus récente)
+
 ## 1.58.0 — 26 nov. 2026
 
 Dips en pectoraux et liste d'ajout par sous-groupe.

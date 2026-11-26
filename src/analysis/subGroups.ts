@@ -9,6 +9,7 @@
 import { sessionStartTime } from '../domain/calendar';
 import { LEG_SUBGROUPS, MAIN_GROUPS, parentGroup } from '../domain/muscleGroups';
 import type { Exercise, MuscleGroup, Session, Variant } from '../domain/types';
+import { SEED_EXERCISES } from '../library/seed';
 import { normalizeName } from '../library/text';
 import { formatDecimal } from '../session/format';
 import { periodContaining, shiftPeriod } from './reportPeriod';
@@ -132,17 +133,6 @@ export const EXERCISE_SUB_GROUPS: Readonly<Record<string, SubGroupWeights>> = {
 };
 
 /**
- * Correspondance selon le groupe principal choisi (précision validée, version 1.58.0) : quand l'utilisateur a changé le
- * groupe principal d'un exercice de la bibliothèque et qu'une correspondance existe pour ce groupe, elle remplace celle
- * de `EXERCISE_SUB_GROUPS`. Seulement les dips, que l'utilisateur fait buste penché, pectoraux en principal et triceps
- * en secondaire : pectoraux bas 1, triceps latérale ½, épaule avant ½ (articulations inchangées, §19.14). Les autres
- * exercices gardent leur correspondance, quels que soient leurs groupes (règle générale proposée, pas encore validée).
- */
-export const EXERCISE_SUB_GROUPS_BY_PRIMARY: Readonly<Record<string, Partial<Record<MuscleGroup, SubGroupWeights>>>> = {
-  'dips-assistes': { pectoraux: { 'pec-bas': 1, 'tri-laterale': H, 'ep-avant': H } },
-};
-
-/**
  * Mots-clés d'un groupe (nom de l'exercice et de la variante, normalisé : minuscules, sans accents), dans l'ordre : une
  * règle qui correspond donne ses poids et retire ses mots du nom (« de haut en bas » avant « haut ») ; `generic` ne
  * s'applique que si aucune autre règle n'a correspondu (« curl » seul) ; `stop` arrête les règles suivantes.
@@ -241,14 +231,8 @@ function byKeywords(group: MuscleGroup, text: string): SubGroupWeights {
   return out;
 }
 
-/**
- * Déduction pour un exercice sans correspondance (exercice personnalisé, futur exercice de la bibliothèque), d'après le
- * nom de l'exercice et de la variante : groupe principal, les mots-clés de son groupe (poids 1), sinon les sous-groupes
- * des jambes parmi ses groupes (principal 1, secondaires ½), sinon une répartition égale entre les sous-groupes du
- * groupe ; chaque groupe secondaire, ses mots-clés à ½, sinon ½ au sous-groupe de la règle des groupes secondaires.
- */
-export function deduceSubGroups(exercise: Pick<Exercise, 'name' | 'primaryGroup' | 'secondaryGroups'>, variantName = ''): SubGroupWeights {
-  const text = normalizeName(`${exercise.name} ${variantName}`);
+/** Poids d'un groupe principal sans correspondance : ses mots-clés (1), sinon les sous-groupes des jambes, sinon une répartition égale. */
+function deducePrimary(exercise: Pick<Exercise, 'primaryGroup' | 'secondaryGroups'>, text: string): SubGroupWeights {
   const primary = parentGroup(exercise.primaryGroup);
   const out: SubGroupWeights = {};
   const own = byKeywords(primary, text);
@@ -264,31 +248,110 @@ export function deduceSubGroups(exercise: Pick<Exercise, 'name' | 'primaryGroup'
     const subs = SUB_GROUPS[primary] ?? [];
     for (const s of subs) out[s.id] = 1 / subs.length;
   }
-  for (const g of new Set(exercise.secondaryGroups.map(parentGroup))) {
-    if (g === primary || !SUB_GROUPS[g]) continue;
-    const found = byKeywords(g, text);
-    if (Object.keys(found).length > 0) add(out, found, H);
-    else {
-      // Version 1.56.0 : un sous-groupe des jambes déclaré en secondaire (ischio-jambiers, fessiers…) compte pour
-      // lui-même ; avant, ramené à « jambes », il comptait pour les quadriceps.
-      const legs = g === 'jambes' ? exercise.secondaryGroups.filter((x) => LEG_SUBGROUPS.includes(x)) : [];
-      if (legs.length > 0) for (const x of legs) add(out, { [x as SubGroup]: 1 }, H);
-      else add(out, { [SECONDARY_SUB_GROUP[g]!]: 1 }, H);
-    }
+  return out;
+}
+
+/** Poids d'un groupe secondaire sans correspondance : ses mots-clés à ½, sinon ½ au sous-groupe de la règle des groupes secondaires. */
+function deduceSecondary(exercise: Pick<Exercise, 'secondaryGroups'>, g: MuscleGroup, text: string): SubGroupWeights {
+  const out: SubGroupWeights = {};
+  const found = byKeywords(g, text);
+  if (Object.keys(found).length > 0) add(out, found, H);
+  else {
+    // Version 1.56.0 : un sous-groupe des jambes déclaré en secondaire (ischio-jambiers, fessiers…) compte pour
+    // lui-même ; avant, ramené à « jambes », il comptait pour les quadriceps.
+    const legs = g === 'jambes' ? exercise.secondaryGroups.filter((x) => LEG_SUBGROUPS.includes(x)) : [];
+    if (legs.length > 0) for (const x of legs) add(out, { [x as SubGroup]: 1 }, H);
+    else add(out, { [SECONDARY_SUB_GROUP[g]!]: 1 }, H);
   }
   return out;
 }
 
+/** Groupes secondaires (groupes parents), sans le groupe principal ni les groupes sans sous-groupes. */
+function secondaryParents(exercise: Pick<Exercise, 'primaryGroup' | 'secondaryGroups'>): MuscleGroup[] {
+  const primary = parentGroup(exercise.primaryGroup);
+  return [...new Set(exercise.secondaryGroups.map(parentGroup))].filter((g) => g !== primary && !!SUB_GROUPS[g]);
+}
+
 /**
- * Sous-groupes d'un exercice-variante : la correspondance du groupe principal choisi (les dips en pectoraux, version
- * 1.58.0), sinon la correspondance, sinon la déduction.
+ * Déduction pour un exercice sans correspondance (exercice personnalisé, futur exercice de la bibliothèque), d'après le
+ * nom de l'exercice et de la variante : groupe principal, les mots-clés de son groupe (poids 1), sinon les sous-groupes
+ * des jambes parmi ses groupes (principal 1, secondaires ½), sinon une répartition égale entre les sous-groupes du
+ * groupe ; chaque groupe secondaire, ses mots-clés à ½, sinon ½ au sous-groupe de la règle des groupes secondaires.
+ */
+export function deduceSubGroups(exercise: Pick<Exercise, 'name' | 'primaryGroup' | 'secondaryGroups'>, variantName = ''): SubGroupWeights {
+  const text = normalizeName(`${exercise.name} ${variantName}`);
+  const out = deducePrimary(exercise, text);
+  for (const g of secondaryParents(exercise)) add(out, deduceSecondary(exercise, g, text), 1);
+  return out;
+}
+
+/** Groupes de la bibliothèque initiale, par identifiant d'exercice : la référence de la correspondance du code. */
+const SEED_GROUPS = new Map(SEED_EXERCISES.map((e) => [e.id, e]));
+
+/**
+ * La correspondance du code suit les groupes choisis par l'utilisateur (règle générale validée le 26 novembre 2026,
+ * version 1.59.0), en gardant les poids du code ; inchangée tant que les groupes sont ceux de la bibliothèque :
+ * - nouveau groupe principal : son sous-groupe le plus fort dans le code passe à 1 (les autres gardent leur poids) ;
+ *   sans aucun poids dans le code, la déduction (mots-clés, sinon répartition égale) ;
+ * - ancien groupe principal devenu secondaire : un seul sous-groupe, son plus fort (à égalité le premier), à ½ ;
+ * - groupe secondaire gardé : ses poids du code ; groupe ajouté en secondaire : la déduction à ½ ;
+ * - groupe retiré : ses sous-groupes enlevés, sauf les exceptions validées (groupe absent de la bibliothèque : l'arrière
+ *   d'épaule des tirages horizontaux, l'épaule avant des dips), toujours gardées.
+ * Dips réglés pectoraux en principal, triceps en secondaire : pectoraux bas 1, triceps latérale ½, épaule avant ½.
+ */
+export function followGroups(
+  exercise: Pick<Exercise, 'name' | 'primaryGroup' | 'secondaryGroups'>,
+  code: SubGroupWeights,
+  reference: Pick<Exercise, 'primaryGroup' | 'secondaryGroups'>,
+  variantName = '',
+): SubGroupWeights {
+  const primary = parentGroup(exercise.primaryGroup);
+  const secondaries = new Set(secondaryParents(exercise));
+  const refPrimary = parentGroup(reference.primaryGroup);
+  const refSecondaries = new Set(secondaryParents(reference));
+  const same = primary === refPrimary && secondaries.size === refSecondaries.size && [...secondaries].every((g) => refSecondaries.has(g));
+  if (same) return code;
+  const text = normalizeName(`${exercise.name} ${variantName}`);
+  const byGroup = new Map<MuscleGroup, [SubGroup, number][]>();
+  for (const [k, v] of Object.entries(code) as [SubGroup, number][]) {
+    const g = groupOfSubGroup(k);
+    byGroup.set(g, [...(byGroup.get(g) ?? []), [k, v]]);
+  }
+  /** Sous-groupe le plus fort d'un groupe dans le code ; à égalité, le premier dans l'ordre des sous-groupes. */
+  const strongest = (g: MuscleGroup): SubGroup => {
+    const entries = byGroup.get(g)!;
+    const max = Math.max(...entries.map(([, v]) => v));
+    return SUB_GROUPS[g]!.find((s) => entries.some(([k, v]) => k === s.id && v === max))!.id;
+  };
+  const out: SubGroupWeights = {};
+  for (const [g, entries] of byGroup) {
+    if (g === primary) {
+      for (const [k, v] of entries) out[k] = v;
+      if (g !== refPrimary) out[strongest(g)] = 1;
+    } else if (secondaries.has(g)) {
+      if (g === refPrimary) out[strongest(g)] = H;
+      else for (const [k, v] of entries) out[k] = v;
+    } else if (g !== refPrimary && !refSecondaries.has(g)) {
+      // Exception validée (groupe absent de la bibliothèque) : gardée.
+      for (const [k, v] of entries) out[k] = v;
+    }
+  }
+  if (!byGroup.has(primary)) add(out, deducePrimary(exercise, text), 1);
+  for (const g of secondaries) if (!byGroup.has(g)) add(out, deduceSecondary(exercise, g, text), 1);
+  return out;
+}
+
+/**
+ * Sous-groupes d'un exercice-variante : la correspondance du code, qui suit les groupes choisis (version 1.59.0), sinon
+ * la déduction.
  */
 export function subGroupWeights(exercise: Pick<Exercise, 'id' | 'name' | 'primaryGroup' | 'secondaryGroups'>, variant?: Pick<Variant, 'name'>): SubGroupWeights {
-  const chosen = EXERCISE_SUB_GROUPS_BY_PRIMARY[exercise.id]?.[parentGroup(exercise.primaryGroup)];
-  if (chosen) return chosen;
-  const known = EXERCISE_SUB_GROUPS[exercise.id];
-  if (known) return known;
   const variantName = variant && variant.name !== 'Standard' ? variant.name : '';
+  const known = EXERCISE_SUB_GROUPS[exercise.id];
+  if (known) {
+    const reference = SEED_GROUPS.get(exercise.id);
+    return reference ? followGroups(exercise, known, reference, variantName) : known;
+  }
   return deduceSubGroups(exercise, variantName);
 }
 
