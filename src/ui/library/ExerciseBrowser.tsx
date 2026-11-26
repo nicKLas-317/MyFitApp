@@ -1,9 +1,12 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import type { Exercise, MuscleGroup } from '../../domain/types';
 import { useApp } from '../../app/store';
+import { useNow } from '../../app/hooks';
+import { recentSubGroups } from '../../analysis/subGroups';
+import { setsLabel } from '../../analysis/weekly';
 import { displayName, groupGrips, variantLabel, type VariantRef } from '../../library/catalog';
 import { buildSearchIndex, perDumbbell, recentVariantIds, searchWithInfo, type MatchField } from '../../library/search';
-import { libraryOrder, pickerSearchOrder, pickerTiers, PICK_TIER_TITLES, recentAt } from '../../library/pickerOrder';
+import { daysAgoLabel, lastDoneAt, libraryOrder, pickerSearchOrder, pickerSubGroupSections, pickerTiers, PICK_TIER_TITLES, recentAt } from '../../library/pickerOrder';
 import { gripOf } from '../../library/text';
 import { MUSCLE_GROUP_LABELS } from '../../library/seed';
 import { formatKg } from '../../session/format';
@@ -40,7 +43,15 @@ interface Props {
 interface Listed {
   ref: VariantRef;
   via?: MatchField;
+  /** Mention discrète sous le nom (liste par sous-groupe, version 1.58.0) : « il y a 12 j », « jamais fait ». */
+  when?: string;
 }
+
+/**
+ * Mention d'un exercice à prises (version 1.58.0) : déjà faites, la même pour toutes (date de la plus récente) ; jamais
+ * faites, « jamais fait à la salle » dès qu'une prise a été faite à l'autre lieu.
+ */
+const gripWhen = (items: readonly Listed[]) => items.find((i) => i.when?.startsWith('jamais fait '))?.when ?? items[0]?.when;
 
 /** Filtre par groupe gardé le temps de l'ouverture de l'appli (retour depuis une fiche). */
 const memory: { group: MuscleGroup | null } = { group: null };
@@ -52,6 +63,7 @@ const memory: { group: MuscleGroup | null } = { group: null };
  */
 export function ExerciseBrowser({ query, onPick, below, aside, note, createHref, home = false, pickerOrder = false }: Props) {
   const { exercises, sessions, variants } = useApp();
+  const now = useNow(60_000);
   const index = useMemo(() => buildSearchIndex(exercises), [exercises]);
   const { results, ignored } = useMemo(() => searchWithInfo(index, query), [index, query]);
   const [chosen, setChosen] = useState<MuscleGroup | null>(memory.group);
@@ -66,9 +78,9 @@ export function ExerciseBrowser({ query, onPick, below, aside, note, createHref,
     <ul className={`pick-list${pickerOrder ? ' compact' : ''}`} aria-label={label}>
       {groupGrips(items).map((e) =>
         e.kind === 'single' ? (
-          <ExerciseItem key={e.item.ref.variant.id} ref_={e.item.ref} via={e.item.via} {...shared} />
+          <ExerciseItem key={e.item.ref.variant.id} ref_={e.item.ref} via={e.item.via} when={e.item.when} {...shared} />
         ) : (
-          <GripItem key={`grips-${e.exercise.id}`} exercise={e.exercise} items={e.items} {...shared} />
+          <GripItem key={`grips-${e.exercise.id}`} exercise={e.exercise} items={e.items} when={e.items[0]?.when} {...shared} />
         ),
       )}
     </ul>
@@ -126,6 +138,45 @@ export function ExerciseBrowser({ query, onPick, below, aside, note, createHref,
       ))}
     </div>
   );
+  if (pickerOrder && group) {
+    // Filtre de groupe (version 1.58.0, §5.16) : une section par sous-groupe, du moins travaillé au plus travaillé sur
+    // les 4 dernières semaines terminées ; dedans, les exercices faits au lieu de la séance, du moins récent au plus
+    // récent, puis les jamais faits.
+    const { rows } = recentSubGroups(sessions, exercises, group, now);
+    const sets = new Map(rows.map((r) => [r.id, r.sets]));
+    const sections = pickerSubGroupSections(libraryOrder(visible.filter(inGroup)), (r) => r, group, sets, lastDoneAt(sessions, home), new Set(recentElsewhere), now);
+    const where = home ? 'à la maison' : 'à la salle';
+    return (
+      <>
+        {chips}
+        <p className="pick-sub-note">Du moins travaillé au plus travaillé, 4 dernières semaines terminées.</p>
+        {sections.map((sec) => {
+          const title = `${sec.sub.label} · ${setsLabel(sec.sets)}`;
+          return (
+            <section key={sec.sub.id} className="pick-tier-section pick-sub-section" data-sub={sec.sub.id}>
+              <h2 className="pick-tier">{title}</h2>
+              <ul className="pick-list compact" aria-label={title}>
+                {/* Déjà faits puis jamais faits, chacun ses prises regroupées ; fait seulement à l'autre lieu : « jamais fait à
+                    la salle » (choix signalé à l'utilisateur). */}
+                {[
+                  groupGrips(sec.done.map((d): Listed => ({ ref: d.item, when: daysAgoLabel(d.days) }))),
+                  groupGrips(sec.never.map((n): Listed => ({ ref: n.item, when: n.elsewhere ? `jamais fait ${where}` : 'jamais fait' }))),
+                ]
+                  .flat()
+                  .map((e) =>
+                    e.kind === 'single' ? (
+                      <ExerciseItem key={e.item.ref.variant.id} ref_={e.item.ref} when={e.item.when} {...shared} />
+                    ) : (
+                      <GripItem key={`grips-${e.exercise.id}-${e.items[0]!.ref.variant.id}`} exercise={e.exercise} items={e.items} when={gripWhen(e.items)} {...shared} />
+                    ),
+                  )}
+              </ul>
+            </section>
+          );
+        })}
+      </>
+    );
+  }
   if (pickerOrder) {
     return (
       <>
@@ -179,13 +230,15 @@ interface ItemProps {
   home: boolean;
   /** Ligne compacte (liste d'ajout, version 1.57.0) : la charge sous le nom, avec le groupe. */
   compact?: boolean;
+  /** Mention discrète sur sa propre ligne (liste par sous-groupe, version 1.58.0) : « il y a 12 j », « jamais fait ». */
+  when?: string;
 }
 
 const secondaryOf = (exercise: Exercise, via?: MatchField) =>
   via === 'secondary' ? exercise.secondaryGroups.map((g) => MUSCLE_GROUP_LABELS[g]).join(', ') : null;
 
 /** Un exercice-variante : pictogramme, nom, variante, groupe principal, dernier poids et statut. */
-function ExerciseItem({ ref_: ref, via, onPick, below, aside, note, home, compact = false }: ItemProps) {
+function ExerciseItem({ ref_: ref, via, onPick, below, aside, note, home, compact = false, when }: ItemProps) {
   const { ctxFor } = useApp();
   const { state } = ctxFor(ref.variant.id, home);
   const extra = note?.(ref);
@@ -210,6 +263,7 @@ function ExerciseItem({ ref_: ref, via, onPick, below, aside, note, home, compac
               {secondary && ` · secondaire : ${secondary}`}
               {extra && ` · ${extra}`}
             </span>
+            {when && <span className="muted small pick-when">{when}</span>}
           </span>
           <span className="pick-meta">
             {!compact && state && state.palier.weightKg > 0 && (
@@ -244,7 +298,7 @@ function gripLabel(ref: VariantRef): string {
  * Prises d'un même exercice, en une seule entrée (§4.3.1) : nom et groupe une fois, puis une puce par prise (dernier
  * poids et statut de la variante). Un appui sur une puce agit sur cette variante (fiche, ou ajout à la séance).
  */
-function GripItem({ exercise, items, onPick, below, note, home }: { exercise: Exercise; items: Listed[] } & Omit<ItemProps, 'ref_' | 'via'>) {
+function GripItem({ exercise, items, onPick, below, note, home, when }: { exercise: Exercise; items: Listed[] } & Omit<ItemProps, 'ref_' | 'via'>) {
   const { ctxFor } = useApp();
   const secondary = secondaryOf(exercise, items.find((i) => i.via === 'secondary')?.via);
   return (
@@ -257,6 +311,7 @@ function GripItem({ exercise, items, onPick, below, note, home }: { exercise: Ex
             {MUSCLE_GROUP_LABELS[exercise.primaryGroup]}
             {secondary && ` · secondaire : ${secondary}`}
           </span>
+          {when && <span className="muted small pick-when">{when}</span>}
         </span>
       </div>
       <div className="grip-chips" role="group" aria-label={`Prises : ${exercise.name}`}>

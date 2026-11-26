@@ -466,6 +466,15 @@ const SCREENS_225: [string, (page: Page) => Promise<void>][] = [
       await page.goto('./#/seance-prevue/ajouter');
       await expect(page.locator('.pick-tier')).toHaveText(['Favoris', 'Récents', 'Tous les exercices']);
     }],
+    // Version 1.58.0 : avec un filtre de groupe, une section par sous-groupe et la mention « il y a N j » / « jamais fait ».
+    ['Ajout d’un exercice, filtre par sous-groupe', async (page: Page) => {
+      await page.goto('./#/seance-prevue/ajouter');
+      // Le filtre est gardé d'une taille à l'autre (ouverture de l'appli) : un second appui le retirerait.
+      const pecs = page.getByRole('group', { name: 'Filtrer par groupe musculaire' }).getByRole('button', { name: 'Pectoraux' });
+      if ((await pecs.getAttribute('aria-pressed')) !== 'true') await pecs.click();
+      await expect(page.locator('.pick-sub-section').first()).toBeVisible();
+      await expect(page.locator('.pick-when').first()).toBeVisible();
+    }],
     ['Ajout d’un exercice, recherche', async (page: Page) => {
       await favoritePecDeck(page);
       await page.goto('./#/seance-prevue/ajouter');

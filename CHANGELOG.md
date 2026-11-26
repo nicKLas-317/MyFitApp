@@ -4,6 +4,12 @@ Ce qui a changé à chaque version de MyFitApp, de la plus récente à la plus a
 
 Les commits sans changement de numéro (documentation, tests, workflow) sont rangés sous la version en cours à ce moment-là.
 
+## 1.58.0 — 26 nov. 2026
+
+Dips en pectoraux et liste d'ajout par sous-groupe.
+- Dips assistés réglés avec les pectoraux en principal (buste penché) : sous-groupes pectoraux bas 1, triceps latérale ½, épaule avant ½ (avant : triceps latérale ½, médiale ½, pectoraux bas ½, épaule avant ½, quels que soient les groupes) ; articulations inchangées. Les autres exercices de la bibliothèque gardent leur correspondance quand on change leurs groupes (règle générale proposée, en attente)
+- Liste d'ajout avec un filtre de groupe : une section par sous-groupe, du moins travaillé au plus travaillé sur 4 semaines ; dedans, les exercices déjà faits au lieu de la séance, du moins récent au plus récent (« il y a 12 j »), puis les jamais faits (« jamais fait ») ; plus de « Favoris / Récents / Tous » dans cette vue. Sans filtre et dans une recherche : inchangé
+
 ## 1.57.0 — 20 nov. 2026
 
 Ergonomie et visuel de l'audit du 20 novembre 2026.

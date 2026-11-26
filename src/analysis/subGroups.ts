@@ -132,6 +132,17 @@ export const EXERCISE_SUB_GROUPS: Readonly<Record<string, SubGroupWeights>> = {
 };
 
 /**
+ * Correspondance selon le groupe principal choisi (précision validée, version 1.58.0) : quand l'utilisateur a changé le
+ * groupe principal d'un exercice de la bibliothèque et qu'une correspondance existe pour ce groupe, elle remplace celle
+ * de `EXERCISE_SUB_GROUPS`. Seulement les dips, que l'utilisateur fait buste penché, pectoraux en principal et triceps
+ * en secondaire : pectoraux bas 1, triceps latérale ½, épaule avant ½ (articulations inchangées, §19.14). Les autres
+ * exercices gardent leur correspondance, quels que soient leurs groupes (règle générale proposée, pas encore validée).
+ */
+export const EXERCISE_SUB_GROUPS_BY_PRIMARY: Readonly<Record<string, Partial<Record<MuscleGroup, SubGroupWeights>>>> = {
+  'dips-assistes': { pectoraux: { 'pec-bas': 1, 'tri-laterale': H, 'ep-avant': H } },
+};
+
+/**
  * Mots-clés d'un groupe (nom de l'exercice et de la variante, normalisé : minuscules, sans accents), dans l'ordre : une
  * règle qui correspond donne ses poids et retire ses mots du nom (« de haut en bas » avant « haut ») ; `generic` ne
  * s'applique que si aucune autre règle n'a correspondu (« curl » seul) ; `stop` arrête les règles suivantes.
@@ -268,8 +279,13 @@ export function deduceSubGroups(exercise: Pick<Exercise, 'name' | 'primaryGroup'
   return out;
 }
 
-/** Sous-groupes d'un exercice-variante : la correspondance, sinon la déduction. */
+/**
+ * Sous-groupes d'un exercice-variante : la correspondance du groupe principal choisi (les dips en pectoraux, version
+ * 1.58.0), sinon la correspondance, sinon la déduction.
+ */
 export function subGroupWeights(exercise: Pick<Exercise, 'id' | 'name' | 'primaryGroup' | 'secondaryGroups'>, variant?: Pick<Variant, 'name'>): SubGroupWeights {
+  const chosen = EXERCISE_SUB_GROUPS_BY_PRIMARY[exercise.id]?.[parentGroup(exercise.primaryGroup)];
+  if (chosen) return chosen;
   const known = EXERCISE_SUB_GROUPS[exercise.id];
   if (known) return known;
   const variantName = variant && variant.name !== 'Standard' ? variant.name : '';

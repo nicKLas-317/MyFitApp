@@ -52,7 +52,7 @@ const SALLE = [
 ];
 
 test.describe('Ordre de la liste d’ajout d’un exercice (version 1.49.0)', () => {
-  test('315. Favoris, récents du lieu, puis tous les exercices, aussi avec un filtre ; recherche par pertinence, favoris puis récents à égalité ; bibliothèque inchangée', async ({ page }) => {
+  test('315. Favoris, récents du lieu, puis tous les exercices ; avec un filtre, par sous-groupe (version 1.58.0) ; recherche par pertinence, favoris puis récents à égalité ; bibliothèque inchangée', async ({ page }) => {
     await seed(page, SALLE);
     // Favori : le pec deck, depuis sa fiche.
     await page.goto('./#/exercice/pec-deck');
@@ -77,13 +77,15 @@ test.describe('Ordre de la liste d’ajout d’un exercice (version 1.49.0)', ()
     expect(await title.evaluate((e) => getComputedStyle(e).fontSize)).toBe('13px');
     await expect(page.locator('.section-title')).toHaveCount(0);
 
-    // Filtre « Jambes » : les trois parts limitées au groupe.
+    // Filtre « Jambes » (version 1.58.0) : une section par sous-groupe, du moins au plus travaillé sur 4 semaines
+    // (les quadriceps, 3 séries, en dernier) ; le leg extension fait en tête de la sienne. Avant : « Récents », « Tous ».
     await page.getByRole('group', { name: 'Filtrer par groupe musculaire' }).getByRole('button', { name: 'Jambes' }).click();
-    await expect(page.locator('.pick-tier')).toHaveText(['Récents', 'Tous les exercices']);
+    await expect(page.locator('.pick-tier')).toHaveText(['Ischio-jambiers · 0 série', 'Fessiers · 0 série', 'Adducteurs · 0 série', 'Mollets · 0 série', 'Quadriceps · 3 séries']);
     t = await tiers(page);
-    expect(t[0]!.ids).toEqual(['leg-extension']);
-    expect(t[1]!.ids).toContain('presse-a-cuisses');
-    expect(t[1]!.ids).not.toContain('chest-press');
+    expect(t[4]!.ids[0]).toBe('leg-extension');
+    expect(t[4]!.ids).toContain('presse-a-cuisses');
+    expect(t.flatMap((x) => x.ids)).not.toContain('chest-press');
+    await expect(page.locator('li.pick-item[data-variant="leg-extension"] .pick-when')).toHaveText('il y a 4 j');
     await page.getByRole('group', { name: 'Filtrer par groupe musculaire' }).getByRole('button', { name: 'Tous' }).click();
 
     // Recherche (version 1.49.1) : la pertinence d'abord, sans intertitres. « shoulder press » : le développé épaules

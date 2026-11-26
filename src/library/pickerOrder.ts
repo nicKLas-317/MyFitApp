@@ -3,10 +3,13 @@
  * au lieu de la séance, du plus récent au plus ancien, puis tous les autres, chacun une seule fois. Fonctions pures.
  * La bibliothèque (onglet Plus) garde son ordre (récents, favoris, groupes).
  */
+import { localDate, parseIsoDay, sessionStartTime } from '../domain/calendar';
 import type { MuscleGroup, Session } from '../domain/types';
+import { subGroupsOf, subGroupWeights, type SubGroup, type SubGroupInfo } from '../analysis/subGroups';
 import { compareSessions } from '../engine/replay';
 import { displayName, type VariantRef } from './catalog';
 import { MUSCLE_GROUP_LABELS } from './seed';
+import { gripOf } from './text';
 
 export type PickTier = 'favoris' | 'recents' | 'tous';
 
@@ -109,4 +112,102 @@ export function pickerSearchOrder<T>(
         a.i - b.i,
     )
     .map((x) => x.item);
+}
+
+/**
+ * Dernière fois de chaque exercice-variante dans les séances terminées du lieu (salle, ou maison) : début de la séance
+ * la plus récente, dans l'ordre du moteur (§7.9). Mêmes performances que `recentAt`.
+ */
+export function lastDoneAt(sessions: readonly Session[], home: boolean): Map<string, number> {
+  const out = new Map<string, number>();
+  const done = sessions
+    .filter((s) => s.state === 'done' && (s.location === 'maison') === home)
+    .sort((a, b) => compareSessions(b, a));
+  for (const s of done) for (const p of s.performances) if (!out.has(p.variantId)) out.set(p.variantId, sessionStartTime(s));
+  return out;
+}
+
+/** Jours civils (heure locale) entre la séance `time` et maintenant : 0 le jour même, 1 la veille. */
+export function daysAgo(time: number, now: number): number {
+  const day = (t: number) => parseIsoDay(localDate(t), 0, 12).getTime();
+  return Math.max(0, Math.round((day(now) - day(time)) / 86_400_000));
+}
+
+/** « aujourd’hui », « il y a 12 j » : mention discrète d'un exercice déjà fait (version 1.58.0). */
+export function daysAgoLabel(days: number): string {
+  return days === 0 ? 'aujourd’hui' : `il y a ${days} j`;
+}
+
+/**
+ * Sous-groupe d'un exercice-variante dans un groupe : celui qu'il vise le plus (poids le plus fort parmi les
+ * sous-groupes du groupe), à égalité le premier dans l'ordre des sous-groupes (curl aux haltères, longue ½ et courte
+ * ½ : longue portion ; rowing haltère : largeur). Sans aucun (impossible pour le groupe principal), le premier.
+ */
+export function mainSubGroup(ref: VariantRef, group: MuscleGroup): SubGroup | null {
+  const subs = subGroupsOf(group);
+  const weights = subGroupWeights(ref.exercise, ref.variant);
+  let best: SubGroupInfo | null = null;
+  for (const s of subs) if ((weights[s.id] ?? 0) > (best ? (weights[best.id] ?? 0) : 0)) best = s;
+  return (best ?? subs[0])?.id ?? null;
+}
+
+export interface SubGroupSection<T> {
+  sub: SubGroupInfo;
+  /** Séries du sous-groupe sur les 4 dernières semaines terminées (« Par groupe musculaire »). */
+  sets: number;
+  /** Déjà faits au lieu de la séance, du moins récent au plus récent, avec les jours depuis la dernière fois. */
+  done: { item: T; days: number }[];
+  /** Jamais faits au lieu de la séance, dans l'ordre reçu ; `elsewhere` : faits seulement à l'autre lieu. */
+  never: { item: T; elsewhere: boolean }[];
+}
+
+/**
+ * Liste d'ajout avec un filtre de groupe (précision validée, version 1.58.0, §5.16) : une section par sous-groupe du
+ * groupe, du moins travaillé au plus travaillé sur les 4 dernières semaines terminées (`sets`, même calcul que « Par
+ * groupe musculaire »), à égalité dans l'ordre des sous-groupes ; chaque exercice-variante une seule fois, dans le
+ * sous-groupe qu'il vise le plus (`mainSubGroup`). Dans chaque section : les exercices déjà faits au lieu de la séance
+ * (`last`, début de la dernière séance), du moins récent au plus récent ; les prises d'un même exercice prennent la
+ * date de la plus récente, pour rester ensemble (elles sont regroupées à l'affichage) ; puis les jamais faits, dans
+ * l'ordre reçu (bibliothèque). Seules les sections non vides sont renvoyées.
+ */
+export function pickerSubGroupSections<T>(
+  items: readonly T[],
+  refOf: (item: T) => VariantRef,
+  group: MuscleGroup,
+  sets: ReadonlyMap<SubGroup, number>,
+  last: ReadonlyMap<string, number>,
+  elsewhere: ReadonlySet<string>,
+  now: number,
+): SubGroupSection<T>[] {
+  const seen = new Set<string>();
+  const unique = items.filter((item) => {
+    const id = refOf(item).variant.id;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+  const keyOf = (r: VariantRef) => (gripOf(r.variant.name) ? `grips:${r.exercise.id}` : r.variant.id);
+  const order = subGroupsOf(group);
+  const sections = order.map((sub) => {
+    const mine = unique.filter((item) => mainSubGroup(refOf(item), group) === sub.id);
+    const latest = new Map<string, number>();
+    for (const item of mine) {
+      const t = last.get(refOf(item).variant.id);
+      if (t !== undefined) latest.set(keyOf(refOf(item)), Math.max(latest.get(keyOf(refOf(item))) ?? t, t));
+    }
+    const done = mine
+      .filter((item) => last.has(refOf(item).variant.id))
+      .map((item, i) => ({ item, i, key: latest.get(keyOf(refOf(item)))!, own: last.get(refOf(item).variant.id)! }))
+      .sort((a, b) => a.key - b.key || a.own - b.own || a.i - b.i)
+      .map((x) => ({ item: x.item, days: daysAgo(x.key, now) }));
+    const never = mine
+      .filter((item) => !last.has(refOf(item).variant.id))
+      .map((item) => ({ item, elsewhere: elsewhere.has(refOf(item).variant.id) }));
+    return { sub, sets: sets.get(sub.id) ?? 0, done, never };
+  });
+  return sections
+    .map((s, i) => ({ s, i }))
+    .filter((x) => x.s.done.length + x.s.never.length > 0)
+    .sort((a, b) => a.s.sets - b.s.sets || a.i - b.i)
+    .map((x) => x.s);
 }

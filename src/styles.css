@@ -1338,6 +1338,25 @@ input[aria-invalid='true'] {
   margin-top: var(--space-1);
 }
 
+/*
+ * Liste d'ajout avec un filtre de groupe (version 1.58.0) : une section par sous-groupe (« Lombaires · 0 série »),
+ * une phrase d'explication au-dessus, et sous chaque exercice la mention « il y a 12 j » / « jamais fait » sur sa ligne.
+ */
+.pick-sub-note {
+  font-size: var(--fs-1);
+  color: var(--muted);
+  margin: var(--space-1) 0 0;
+}
+
+.pick-sub-note + .pick-tier-section .pick-tier {
+  margin-top: var(--space-1);
+}
+
+.pick-when {
+  font-size: var(--fs-1);
+  white-space: nowrap;
+}
+
 /* Proposition d'ajuster le nombre de séries (version 1.49.0) : une ligne discrète, « Oui » et « Non » à droite. */
 .sets-hint {
   display: flex;
