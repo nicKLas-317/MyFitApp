@@ -60,7 +60,7 @@ describe('Séries par semaine, version 1.34.0', () => {
     expect(groupWeeklySets(sessions, LIB, 'abdominaux', at(10, 4, 12))).toMatchObject({ activeWeeks: 1, enough: false, average: null });
     expect(groupWeeklySets(sessions.slice(0, 3), LIB, 'pectoraux', at(10, 4, 12))).toMatchObject({ enough: false, average: null });
     expect(groupWeeklySets([], LIB, 'pectoraux', at(10, 4, 12))).toEqual({
-      weeks: [{ start: '2026-11-02', direct: 0, indirect: 0, total: 0 }], activeWeeks: 0, enough: false, average: null,
+      weeks: [{ start: '2026-11-02', direct: 0, indirect: 0, other: 0, total: 0 }], activeWeeks: 0, enough: false, average: null,
     });
   });
 });

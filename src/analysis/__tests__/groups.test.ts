@@ -166,11 +166,11 @@ describe('Bilan par groupe musculaire', () => {
     const pecs = groupWeeklySets(sessions, LIB, 'pectoraux', now);
     expect(pecs.weeks).toHaveLength(12);
     expect(pecs.weeks[0]!.start).toBe('2026-08-03');
-    expect(pecs.weeks.at(-1)).toEqual({ start: '2026-10-19', direct: 2, indirect: 3, total: 3.5 });
-    expect(pecs.weeks.at(-2)).toEqual({ start: '2026-10-12', direct: 3, indirect: 0, total: 3 });
+    expect(pecs.weeks.at(-1)).toEqual({ start: '2026-10-19', direct: 2, indirect: 3, other: 0, total: 3.5 });
+    expect(pecs.weeks.at(-2)).toEqual({ start: '2026-10-12', direct: 3, indirect: 0, other: 0, total: 3 });
     expect(pecs.activeWeeks).toBe(2);
     // Triceps : dips en plein, séries indirectes du chest press pour moitié.
-    expect(groupWeeklySets(sessions, LIB, 'triceps', now).weeks.at(-1)).toEqual({ start: '2026-10-19', direct: 3, indirect: 2, total: 4 });
+    expect(groupWeeklySets(sessions, LIB, 'triceps', now).weeks.at(-1)).toEqual({ start: '2026-10-19', direct: 3, indirect: 2, other: 0, total: 4 });
   });
 
   it('215. Seuils d’affichage et message ; données simulées (progression, stagnation, régression, assisté) ; moteur inchangé ; jamais chargées par l’appli', () => {

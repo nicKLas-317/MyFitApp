@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { useWidth } from './useWidth';
 import { formatDecimal } from '../session/format';
 
@@ -13,6 +14,8 @@ import { formatDecimal } from '../session/format';
  * d'indirect). Version 1.56.0 : le contour est dessiné même quand la semaine en cours est vide (un cadre bas, posé sur
  * l'axe), et la dernière date est alignée sur le bord droit de sa colonne : avant, sans barre ni contour, « 23 nov. en
  * cours » se lisait sous la barre de la semaine précédente.
+ * Version 1.60.0 : une troisième part (`other`, activités confirmées et cardio des jambes), hachurée dans la couleur du
+ * groupe avec un contour, empilée au-dessus du direct et de l'indirect ; le total au-dessus de la barre la comprend.
  */
 export interface BarDatum {
   /** Libellé court de l'abscisse (« 5 oct. »). */
@@ -21,6 +24,8 @@ export interface BarDatum {
   main: number;
   /** Part claire, empilée au-dessus. */
   extra: number;
+  /** Part hachurée, empilée en haut (activités et cardio, version 1.60.0). */
+  other?: number;
 }
 
 interface Props {
@@ -51,11 +56,13 @@ const fmt = formatDecimal;
 export function BarChart({ data, label, average = null, current = false, testId }: Props) {
   // Dessin à l'échelle 1 (largeur réelle) : les étiquettes gardent leur taille de police, 13 px.
   const [ref, W] = useWidth<SVGSVGElement>(320);
+  const hatch = `hatch-${useId().replace(/:/g, '')}`;
   if (data.length === 0) return null;
+  const sum = (d: BarDatum) => d.main + d.extra + (d.other ?? 0);
   const top = average === null ? 0 : LEGEND;
   const bottom = M.bottom + (current ? LINE : 0);
   const height = H + top + (current ? LINE : 0);
-  const max = Math.max(1, average ?? 0, ...data.map((d) => d.main + d.extra));
+  const max = Math.max(1, average ?? 0, ...data.map(sum));
   const slot = (W - M.left - M.right) / data.length;
   // Peu de semaines (début de l'historique, version 1.34.0) : barres plafonnées à 32 px, centrées dans leur colonne.
   const width = Math.min(32, Math.max(4, slot * 0.7));
@@ -82,15 +89,25 @@ export function BarChart({ data, label, average = null, current = false, testId 
       data-bars={data.length}
       data-average={average === null ? undefined : average.toFixed(2)}
     >
+      <defs>
+        {/* Hachures de la part « activités et cardio » : traits obliques de la couleur du groupe (version 1.60.0). */}
+        <pattern id={hatch} patternUnits="userSpaceOnUse" width={6} height={6} patternTransform="rotate(45)">
+          <rect className="bar-hatch-stroke" width={2.5} height={6} />
+        </pattern>
+      </defs>
       <line className="chart-axis" x1={M.left} y1={base} x2={W - M.right} y2={base} />
       {data.map((d, i) => {
         const x = xOf(i);
-        const total = d.main + d.extra;
+        const other = d.other ?? 0;
+        const total = sum(d);
         const now = current && i === data.length - 1;
         return (
-          <g key={i} data-main={d.main} data-extra={d.extra} data-current={now || undefined}>
+          <g key={i} data-main={d.main} data-extra={d.extra} data-other={other} data-current={now || undefined}>
             {d.main > 0 && <rect className="bar-main" x={x} y={base - h(d.main)} width={width} height={h(d.main)} rx={2} />}
-            {d.extra > 0 && <rect className="bar-extra" x={x} y={base - h(total)} width={width} height={h(d.extra)} rx={2} />}
+            {d.extra > 0 && <rect className="bar-extra" x={x} y={base - h(d.main + d.extra)} width={width} height={h(d.extra)} rx={2} />}
+            {other > 0 && (
+              <rect className="bar-other" x={x + 0.75} y={base - h(total) + 0.75} width={width - 1.5} height={Math.max(0, h(other) - 1.5)} rx={2} fill={`url(#${hatch})`} />
+            )}
             {now && (
               <rect
                 className="bar-outline"
@@ -115,7 +132,7 @@ export function BarChart({ data, label, average = null, current = false, testId 
         </g>
       )}
       {data.map((d, i) => {
-        const total = d.main + d.extra;
+        const total = sum(d);
         const now = current && i === data.length - 1;
         // Dernière date alignée à droite : sur le bord droit de sa barre (ou de son contour), pas sur son milieu.
         const x = xOf(i) + width / 2;

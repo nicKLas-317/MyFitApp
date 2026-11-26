@@ -310,6 +310,13 @@ const SCREENS_225: [string, (page: Page) => Promise<void>][] = [
       ['Réglages', './#/reglages'],
       ['Données', './#/donnees'],
     ] as const).map(([screen, url]) => [screen, (page: Page) => page.goto(url).then(() => undefined)] as [string, (page: Page) => Promise<void>]),
+    // Séries par semaine des jambes avec le badminton (version 1.60.0) : la part hachurée « activités et cardio » et sa
+    // légende.
+    ['Par groupe, jambes, activités et cardio', async (page: Page) => {
+      await page.goto('./#/bilan-groupes/jambes');
+      await expect(page.getByTestId('chart-sets').locator('rect.bar-other').first()).toBeVisible();
+      await expect(page.getByTestId('sets-legend')).toContainText('Hachuré');
+    }],
     // Sous-groupes du bilan de la semaine ouverts (version 1.54.0) : la liste indentée des groupes travaillés.
     ['Bilan de la semaine, sous-groupes ouverts', async (page: Page) => {
       await page.goto('./#/bilan-periode/semaine/2026-10-12');

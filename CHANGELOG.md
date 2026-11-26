@@ -4,6 +4,11 @@ Ce qui a changé à chaque version de MyFitApp, de la plus récente à la plus a
 
 Les commits sans changement de numéro (documentation, tests, workflow) sont rangés sous la version en cours à ce moment-là.
 
+## 1.60.0 — 26 nov. 2026
+
+Séries par semaine : le même total que le récapitulatif.
+- Le graphique « Séries par semaine » (Par groupe musculaire) compte aussi les activités confirmées et le cardio des jambes, dans une part hachurée de la couleur du groupe, au-dessus du direct et de l'indirect : jambes 6 séries + badminton 3 = 9, comme le récapitulatif, les bilans et l'alerte « groupe moins travaillé » (avant, 6). La moyenne suit le même total ; légende « Hachuré : activités et cardio »
+
 ## 1.59.0 — 26 nov. 2026
 
 Sous-groupes : la règle générale, et les prises à leur date.

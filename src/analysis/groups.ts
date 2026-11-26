@@ -2,14 +2,18 @@
  * Bilan par groupe musculaire (§19.10) : indice de progression (base 100) et séries par semaine. Calcul pur, refait à
  * chaque affichage à partir des séances terminées ; jamais stocké, aucun effet sur le moteur de progression.
  * Les charges brutes de deux exercices différents ne sont jamais additionnées ni moyennées : chaque exercice-variante
- * est rapporté à sa propre première séance, et seuls ces indices sont moyennés. Ni cardio ni activités habituelles.
+ * est rapporté à sa propre première séance, et seuls ces indices sont moyennés. Ni cardio ni activités dans l'indice ;
+ * dans les séries par semaine, depuis la version 1.60.0, les activités confirmées et le cardio des jambes (même calcul
+ * que le récapitulatif), en une part à part.
  */
+import { activityStart, doneActivities, type ActivityRecord } from '../activities/model';
 import { sortWeighIns, type WeighIn } from '../body/model';
-import type { Exercise, MuscleGroup, Performance, Session } from '../domain/types';
+import type { CardioMachine, Exercise, MuscleGroup, Performance, Session } from '../domain/types';
 import { resolveConfig, sortSessions, type EngineSettings } from '../engine';
 import { localDate, sessionStartTime, weekStart } from '../domain/calendar';
 import { MAIN_GROUPS, parentGroup } from '../domain/muscleGroups';
 import { plural } from '../session/format';
+import { ACTIVITY_SETS, LEG_CARDIO_GROUP, LEG_CARDIO_SETS, legCardioWeek } from './weekly';
 
 /** Groupes proposés par le sélecteur ; les abdominaux depuis la version 1.33.0. */
 export const GROUP_VIEW_GROUPS: readonly MuscleGroup[] = MAIN_GROUPS;
@@ -168,7 +172,12 @@ export interface WeekSets {
   direct: number;
   /** Séries des exercices où il n'est que groupe secondaire (comptées pour moitié dans `total`). */
   indirect: number;
-  /** direct + indirect ÷ 2. */
+  /**
+   * Activités confirmées (3 séries par activité qui sollicite le groupe) et cardio des jambes (3 séries à partir de
+   * 45 min dans la semaine), comme le récapitulatif (version 1.60.0).
+   */
+  other: number;
+  /** direct + indirect ÷ 2 + activités et cardio : le score du récapitulatif, celui des bilans et de l'alerte. */
   total: number;
 }
 
@@ -178,7 +187,7 @@ export interface GroupSets {
    * dernières au plus ; semaines vides comprises.
    */
   weeks: WeekSets[];
-  /** Semaines avec au moins une série sur ce groupe. */
+  /** Semaines avec du travail sur ce groupe (séries, activités ou cardio des jambes, version 1.60.0). */
   activeWeeks: number;
   enough: boolean;
   /**
@@ -192,7 +201,14 @@ export interface GroupSets {
  * Séries effectuées sur un groupe, semaine par semaine (lundi 0 h 00 – dimanche, heure locale), depuis la semaine de
  * la première séance terminée (version 1.34.0 : plus de semaines vides avant elle).
  */
-export function groupWeeklySets(sessions: readonly Session[], exercises: readonly Exercise[], group: MuscleGroup, now: number): GroupSets {
+export function groupWeeklySets(
+  sessions: readonly Session[],
+  exercises: readonly Exercise[],
+  group: MuscleGroup,
+  now: number,
+  activities: readonly ActivityRecord[] = [],
+  machines: readonly CardioMachine[] = [],
+): GroupSets {
   const byVariant = new Map<string, Exercise>();
   for (const e of exercises) for (const v of e.variants) byVariant.set(v.id, e);
   const current = weekStart(new Date(now));
@@ -202,7 +218,7 @@ export function groupWeeklySets(sessions: readonly Session[], exercises: readonl
     from.setDate(from.getDate() - 7 * i);
     const to = new Date(from);
     to.setDate(to.getDate() + 7);
-    weeks.push({ start: localDate(from.getTime()), direct: 0, indirect: 0, total: 0, from: from.getTime(), to: to.getTime() });
+    weeks.push({ start: localDate(from.getTime()), direct: 0, indirect: 0, other: 0, total: 0, from: from.getTime(), to: to.getTime() });
   }
   const done = sessions.filter((s) => s.state === 'done');
   // Pas de semaine avant celle de la première séance ; la semaine en cours reste toujours affichée.
@@ -219,11 +235,23 @@ export function groupWeeklySets(sessions: readonly Session[], exercises: readonl
       else if (e.secondaryGroups.some((g) => parentGroup(g) === group)) week.indirect += p.reps.length;
     }
   }
-  const result = weeks.map(({ start, direct, indirect }) => ({ start, direct, indirect, total: direct + indirect / 2 }));
-  const activeWeeks = result.filter((w) => w.direct + w.indirect > 0).length;
+  // Version 1.60.0 : activités confirmées et cardio des jambes, comme le score du récapitulatif (`groupScore`), pour
+  // que le total de chaque barre soit celui du récapitulatif, des bilans et de l'alerte « groupe moins travaillé ».
+  for (const a of doneActivities(activities)) {
+    if (!a.groups.some((g) => parentGroup(g) === group)) continue;
+    const t = activityStart(a);
+    const week = weeks.find((w) => t >= w.from && t < w.to);
+    if (week) week.other += ACTIVITY_SETS;
+  }
+  if (group === LEG_CARDIO_GROUP) {
+    for (const w of weeks) if (legCardioWeek(done, machines, (t) => t >= w.from && t < w.to) > 0) w.other += LEG_CARDIO_SETS;
+  }
+  const result = weeks.map(({ start, direct, indirect, other }) => ({ start, direct, indirect, other, total: direct + indirect / 2 + other }));
+  const worked = (w: WeekSets) => w.direct + w.indirect + w.other > 0;
+  const activeWeeks = result.filter(worked).length;
   const enough = activeWeeks >= SETS_MIN_WEEKS;
   // La dernière semaine est la semaine en cours : elle n'entre dans la moyenne qu'une fois terminée.
-  const finished = result.slice(Math.max(0, result.findIndex((w) => w.direct + w.indirect > 0)), -1);
+  const finished = result.slice(Math.max(0, result.findIndex(worked)), -1);
   const average = enough && finished.length > 0 ? finished.reduce((a, w) => a + w.total, 0) / finished.length : null;
   return { weeks: result, activeWeeks, enough, average };
 }

@@ -152,14 +152,23 @@ describe('Cardio pour les jambes, version 1.41.0', () => {
     const changed = MACHINES.map((m) => (m.id === 'tapis' ? { ...m, legs: false } : m));
     expect(legsOf(reportOf(parsePeriodKey('month', '2026-10')!, changed)).group).toEqual({ group: 'jambes', count: 1, indirect: 0, sets: 3 });
 
-    // Aucun effet sur les séries par semaine, l'indice par groupe ni le moteur : identiques sans cardio. L'alerte « groupe
-    // moins travaillé » en tient compte depuis la version 1.51.0 (score du récapitulatif, test 319).
+    // Aucun effet sur l'indice par groupe ni le moteur : identiques sans cardio. L'alerte « groupe moins travaillé » en
+    // tient compte depuis la version 1.51.0 (score du récapitulatif, test 319), et les séries par semaine depuis la
+    // version 1.60.0 (part hachurée des jambes, 3 séries par semaine à 45 min, test 352) : séries directes et
+    // indirectes identiques, pectoraux identiques.
     const noCardio = sessions.map((s) => ({ ...s, cardio: undefined }));
     const now = new Date(2026, 10, 3, 9).getTime();
     for (const g of ['jambes', 'pectoraux'] as MuscleGroup[]) {
-      expect(groupWeeklySets(sessions, LIB, g, now)).toEqual(groupWeeklySets(noCardio, LIB, g, now));
+      const withCardio = groupWeeklySets(sessions, LIB, g, now, [], MACHINES);
+      const without = groupWeeklySets(noCardio, LIB, g, now, [], MACHINES);
+      expect(withCardio.weeks.map(({ direct, indirect }) => ({ direct, indirect }))).toEqual(without.weeks.map(({ direct, indirect }) => ({ direct, indirect })));
+      if (g === 'pectoraux') expect(withCardio).toEqual(without);
       expect(groupIndex(sessions, LIB, SETTINGS, g)).toEqual(groupIndex(noCardio, LIB, SETTINGS, g));
     }
+    // Jambes : 3 séries hachurées les semaines à 45 min ou plus (28 sept. : 45 min le 1er oct. ; 5 oct. : 50 ; 26 oct. :
+    // 62), rien la semaine du 19 (40 min, rameur exclu).
+    const legSets = groupWeeklySets(sessions, LIB, 'jambes', now, [], MACHINES);
+    expect(legSets.weeks.filter((x) => x.other > 0).map((x) => [x.start, x.other])).toEqual([['2026-09-28', 3], ['2026-10-05', 3], ['2026-10-26', 3]]);
     expect(rebuildProfile(sessions, SETTINGS).profile).toEqual(rebuildProfile(noCardio, SETTINGS).profile);
   });
 

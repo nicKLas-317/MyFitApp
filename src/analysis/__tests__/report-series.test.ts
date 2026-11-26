@@ -77,12 +77,14 @@ describe('Bilans en séries (§19.7, version 1.45.0)', () => {
     // Pectoraux : chest press 3 + dips assistés 3 ÷ 2 + pompes 2 (le même jour, à la maison : plus de plafond) = 6,5.
     // Triceps : 1,5 + 3 + 1 ; épaules : 1,5 + 1 + 3 (badminton) ; jambes : 3 + 3 (badminton) + 3 (50 min de tapis).
     expect(sets(w.screen)).toEqual({ pectoraux: 6.5, dos: 0, epaules: 5.5, biceps: 0, triceps: 5.5, jambes: 9 });
-    // Séries du graphique « Séries par semaine » (§19.10), plus les activités et le cardio.
+    // Séries du graphique « Séries par semaine » (§19.10) : depuis la version 1.60.0, il compte aussi les activités et
+    // le cardio des jambes (sa part hachurée) : son total est celui des bâtons, exactement.
     for (const b of w.screen.bars) {
-      const graph = groupWeeklySets(SESSIONS, LIB, b.group, oct(25, 12)).weeks.at(-1)!;
+      const graph = groupWeeklySets(SESSIONS, LIB, b.group, oct(25, 12), [BADMINTON], DEFAULT_CARDIO_MACHINES).weeks.at(-1)!;
       expect(graph.start).toBe('2026-10-19');
       const extra = (b.group === 'jambes' || b.group === 'epaules' ? 3 : 0) + (b.group === 'jambes' ? 3 : 0);
-      expect(b.sets).toBe(graph.total + extra);
+      expect(graph.other, b.group).toBe(extra);
+      expect(b.sets).toBe(graph.total);
     }
     // Même total que le récapitulatif de la semaine (§19.6).
     const recap = weeklyRecap(SESSIONS, LIB, oct(25, 12), DEFAULT_RECAP_SETTINGS, [BADMINTON], DEFAULT_CARDIO_MACHINES);

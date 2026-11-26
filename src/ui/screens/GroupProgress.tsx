@@ -30,10 +30,12 @@ const fmt = formatDecimal;
 function setsSummary(label: string, sets: GroupSets): string {
   const group = label.toLowerCase();
   const weeks = sets.weeks.map((w, i) => `semaine du ${formatShortDay(w.start)} ${fmt(w.total)}${i === sets.weeks.length - 1 ? ' (en cours)' : ''}`);
+  const other = sets.weeks.some((w) => w.other > 0);
   const average = sets.average === null ? '' : ` Moyenne : ${fmt(sets.average)}, semaine en cours exclue.`;
   return (
     `Séries par semaine ${group} : ${weeks.join(', ')}.${average} Depuis ta première séance, ${SETS_WEEKS} semaines au plus, du lundi au dimanche ; ` +
     `en plein, les séries des exercices dont c’est le groupe principal ; en clair, les séries indirectes, comptées pour moitié ; ` +
+    (other ? `en hachuré, les activités et le cardio des jambes, 3 séries chacun, comme le récapitulatif ; ` : '') +
     `en pointillés, la moyenne par semaine.`
   );
 }
@@ -43,13 +45,17 @@ function setsSummary(label: string, sets: GroupSets): string {
  * semaine du groupe choisi, dans la couleur du groupe. En dessous des seuils, un message à la place du graphique.
  */
 export function GroupProgress({ group, toSets = false }: { group: MuscleGroup; toSets?: boolean }) {
-  const { sessions, exercises, settings, variants } = useApp();
+  const { sessions, exercises, settings, variants, activities, cardioMachines } = useApp();
   const body = useBody();
   const weighIns = body.status === 'ready' ? body.data.weighIns : EMPTY;
   const now = useNow(60_000);
   const week = Math.floor(now / 3_600_000);
   const index = useMemo(() => groupIndex(sessions, exercises, settings, group, weighIns), [sessions, exercises, settings, group, weighIns]);
-  const sets = useMemo(() => groupWeeklySets(sessions, exercises, group, Date.now()), [sessions, exercises, group, week]);
+  // Version 1.60.0 : activités et cardio des jambes compris, le total de chaque barre est celui du récapitulatif.
+  const sets = useMemo(
+    () => groupWeeklySets(sessions, exercises, group, Date.now(), activities, cardioMachines),
+    [sessions, exercises, group, week, activities, cardioMachines],
+  );
   const subs = useMemo(() => recentSubGroups(sessions, exercises, group, Date.now()), [sessions, exercises, group, week]);
   const label = MUSCLE_GROUP_LABELS[group];
   // Ouvert depuis une alerte « groupe moins travaillé » (version 1.38.0) : directement sur les séries par semaine.
@@ -119,10 +125,14 @@ export function GroupProgress({ group, toSets = false }: { group: MuscleGroup; t
             <>
               <p className="muted small" data-testid="sets-legend">
                 {/* Espaces insécables : ni « : » ni « · » en début de ligne. */}
-                {'Plein\u00a0: direct\u00a0· Clair\u00a0: indirect (÷\u00a02)\u00a0· Pointillés\u00a0: moyenne'}
+                {sets.weeks.some((w) => w.other > 0)
+                  ? // Version 1.60.0 : avec la part hachurée, sans « Pointillés : moyenne » (la ligne porte déjà son
+                    // étiquette « Moyenne : 5 ») pour rester sur deux lignes à 360 px (choix signalé à l'utilisateur).
+                    'Plein\u00a0: direct\u00a0· Clair\u00a0: indirect (÷\u00a02)\u00a0· Hachuré\u00a0: activités et cardio'
+                  : 'Plein\u00a0: direct\u00a0· Clair\u00a0: indirect (÷\u00a02)\u00a0· Pointillés\u00a0: moyenne'}
               </p>
               <BarChart
-                data={sets.weeks.map((w) => ({ label: formatShortDay(w.start), main: w.direct, extra: w.indirect / 2 }))}
+                data={sets.weeks.map((w) => ({ label: formatShortDay(w.start), main: w.direct, extra: w.indirect / 2, other: w.other }))}
                 label={setsSummary(label, sets)}
                 average={sets.average}
                 current

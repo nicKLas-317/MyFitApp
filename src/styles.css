@@ -3247,6 +3247,16 @@ fieldset.frame > legend + * {
   opacity: 0.4;
 }
 
+/* Activités et cardio (version 1.60.0) : hachures de la couleur du groupe, avec un contour plein. */
+.bar-other {
+  stroke: var(--group-color);
+  stroke-width: 1.5;
+}
+
+.bar-hatch-stroke {
+  fill: var(--group-color);
+}
+
 /* Semaine en cours (version 1.49.2) : mêmes teintes que les autres semaines, contour en pointillés autour de la barre. */
 .bar-outline {
   fill: none;
