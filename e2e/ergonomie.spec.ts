@@ -410,6 +410,12 @@ const SCREENS_225: [string, (page: Page) => Promise<void>][] = [
       await page.locator('li[data-variant]').first().getByRole('button', { name: 'Corriger' }).click();
       await page.getByRole('button', { name: 'Supprimer la séance' }).click();
     }],
+    // Durée d'une séance à la salle (version 1.62.0) : champ ouvert dans le détail.
+    ['Détail de séance, durée modifiée', async (page: Page) => {
+      await page.goto('./#/historique/sim-2026-10-19');
+      await page.getByRole('button', { name: 'Modifier la durée' }).click();
+      await expect(page.getByLabel('Durée (min)')).toBeFocused();
+    }],
     ['Détail d’une activité, suppression ouverte', async (page: Page) => {
       await page.goto('./#/historique/act-badminton-2026-10-12');
       await page.getByRole('button', { name: 'Supprimer l’activité' }).click();
@@ -1001,6 +1007,20 @@ test.describe('Ergonomie de la saisie et harmonisation du style', () => {
     await reloadAfterWrites(page);
     await expect(page.getByRole('dialog', { name: 'Séance toujours en cours' })).toBeVisible();
     await expectClean(page, 'Séance oubliée');
+    // « Poursuivre », puis « Terminer » : volet « Durée à vérifier » (version 1.62.0), puis le champ ouvert (texte
+    // agrandi compris).
+    await page.getByRole('dialog', { name: 'Séance toujours en cours' }).getByRole('button', { name: 'Poursuivre' }).click();
+    await page.getByRole('button', { name: 'Terminer la séance' }).click();
+    await expect(finishSheet(page).getByTestId('home-duration-text')).toHaveText(/^Durée à vérifier : /);
+    await expectClean(page, 'Volet de fin, durée à vérifier');
+    const largerCheck = await largeText(page);
+    await expectClean(page, 'Volet de fin, durée à vérifier, texte agrandi', 1.15);
+    await largerCheck();
+    await finishSheet(page).getByRole('button', { name: 'Modifier la durée' }).click();
+    await expectClean(page, 'Volet de fin, durée à vérifier, champ ouvert');
+    const largerCheckField = await largeText(page);
+    await expectClean(page, 'Volet de fin, durée à vérifier, champ ouvert, texte agrandi', 1.15);
+    await largerCheckField();
 
   });
 

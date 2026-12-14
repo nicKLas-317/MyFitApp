@@ -18,6 +18,7 @@ import { Crown } from '../Crown';
 import { recordKeys } from '../../analysis/records';
 import { autoTitleOf, titleOf } from '../sessionTitle';
 import { setHomeMinutes } from '../../session/homeDuration';
+import { gymMinutes, setGymMinutes } from '../../session/finishCheck';
 import { HomeDurationEditor } from '../HomeDuration';
 
 const FEELING_ORDER: Feeling[] = ['tres_bien', 'bien', 'moyen', 'mal', 'tres_mal', 'inconnu'];
@@ -238,6 +239,15 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
           key={session.homeMinutes ?? 'vide'}
           minutes={session.homeMinutes ?? null}
           onSave={(minutes) => void save(setHomeMinutes(session, minutes, Date.now()))}
+        />
+      )}
+      {/* Durée d'une séance à la salle (version 1.62.0) : corrigée après coup, la fin suit (début + durée). */}
+      {!home && session.state === 'done' && gymMinutes(session) !== null && (
+        <HomeDurationEditor
+          key={session.endedAt ?? 'vide'}
+          minutes={gymMinutes(session)}
+          optional={false}
+          onSave={(minutes) => minutes !== null && void save(setGymMinutes(session, minutes, Date.now()))}
         />
       )}
       {/* Lieu (version 1.26.0) : le changer fait passer les exercices à charge d'un suivi à l'autre, tous deux recalculés. */}

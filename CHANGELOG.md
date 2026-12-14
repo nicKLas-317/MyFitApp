@@ -4,6 +4,13 @@ Ce qui a changé à chaque version de MyFitApp, de la plus récente à la plus a
 
 Les commits sans changement de numéro (documentation, tests, workflow) sont rangés sous la version en cours à ce moment-là.
 
+## 1.62.0 — 14 déc. 2026
+
+Séance oubliée : la durée à vérifier.
+- Au-delà de 3 h à la salle ou de 90 min à la maison depuis le début (pause d'une séance complétée exclue), « Terminer » propose la durée jusqu'à la dernière saisie : « Durée à vérifier : 40 min (jusqu'à ta dernière saisie, 7 h 40), 5 h 00 depuis le début », avec « Modifier ». Sans rien toucher, c'est elle qui est enregistrée, et la fin de la séance est l'heure de cette saisie ; toujours 2 appuis. Avant, une séance ouverte à 7 h et terminée à midi comptait 5 h (salle et maison). Sous les seuils, rien ne change
+- La fenêtre « Séance toujours en cours » (plus de 4 h) est aussi proposée au retour de l'appli au premier plan, plus seulement au lancement : quand Chrome gardait l'appli en mémoire, elle ne venait jamais
+- Détail d'une séance à la salle : la durée se corrige (« Durée : 1 h 05 », « Modifier », « Enregistrer la durée ») ; la fin devient début + durée (la pause d'une séance complétée est gardée). Bilans et export coach suivent. Avant, les heures d'une séance à la salle ne se corrigeaient nulle part
+
 ## 1.61.0 — 14 déc. 2026
 
 Séances à la maison chronométrées.

@@ -74,11 +74,19 @@ export function withHomeDuration(session: Session, measure: Pick<HomeMeasure, 'm
 
 /** Durée saisie : vide → null (pas chronométrée), entier de 1 à 600 → minutes, sinon invalide. */
 export function parseHomeMinutes(text: string): number | null | 'invalid' {
+  return parseMinutes(text, HOME_MINUTES_MAX, true);
+}
+
+/**
+ * Durée saisie en minutes (« 14 », « 14 min ») : entier de 1 à `max` ; vide → null si elle est facultative (maison),
+ * invalide sinon (salle, version 1.62.0).
+ */
+export function parseMinutes(text: string, max: number, optional: boolean): number | null | 'invalid' {
   const t = text.trim().replace(/\s*min$/i, '');
-  if (t === '') return null;
+  if (t === '') return optional ? null : 'invalid';
   if (!/^\d+$/.test(t)) return 'invalid';
   const n = Number(t);
-  return n >= 1 && n <= HOME_MINUTES_MAX ? n : 'invalid';
+  return n >= 1 && n <= max ? n : 'invalid';
 }
 
 /** Change la durée d'une séance à la maison terminée (détail de l'historique) ; null la vide. */

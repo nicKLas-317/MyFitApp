@@ -22,7 +22,8 @@ import { ExerciseCard } from '../ExerciseCard';
 import { finishLabel, MissingFeelings, remainingFeelings } from '../MissingFeelings';
 import { SaveIndicator } from '../SaveIndicator';
 import { titleOf } from '../sessionTitle';
-import { finishTimed, homeMeasure, parseHomeMinutes, type HomeMeasure } from '../../session/homeDuration';
+import { finishTimed, HOME_MINUTES_MAX, parseMinutes } from '../../session/homeDuration';
+import { finishMeasure, finishPlan, gymMinutesMax, type FinishMeasure } from '../../session/finishCheck';
 import { HomeDurationDraft } from '../HomeDuration';
 
 /**
@@ -38,6 +39,8 @@ const memory: { sessionId: string | null; openId: string | undefined; cardio: Ca
 
 
 /** Hauteur de l'en-tête fixe de la séance (une carte amenée à l'écran s'arrête dessous, à 8 px). */
+/** Durée la plus longue du volet : 600 min à la maison ; à la salle, le temps écoulé depuis le début (version 1.62.0). */
+const durationMax = (measure: FinishMeasure, home: boolean) => (home || !measure.check ? HOME_MINUTES_MAX : gymMinutesMax(measure.check));
 const headerHeight = () => document.querySelector('.session-header')?.getBoundingClientRect().height ?? 0;
 
 /**
@@ -60,8 +63,9 @@ export function SessionScreen({ openVariantId }: { openVariantId: string | undef
   };
   /** Confirmation de fin ouverte : exercices sans ressenti relevés à l'ouverture. */
   const [confirmFinish, setConfirmFinish] = useState<string[] | null>(null);
-  // Séance à la maison (version 1.61.0) : durée retenue à l'ouverture du volet de fin, et sa correction éventuelle.
-  const [homeAtOpen, setHomeAtOpen] = useState<HomeMeasure | null>(null);
+  // Durée retenue à l'ouverture du volet de fin (maison, version 1.61.0 ; durée à vérifier, version 1.62.0), et sa
+  // correction éventuelle.
+  const [homeAtOpen, setHomeAtOpen] = useState<FinishMeasure | null>(null);
   const [homeText, setHomeText] = useState<string | null>(null);
   const [homeError, setHomeError] = useState(false);
   /** Confirmation de l'annulation de la séance ouverte ; échec de la suppression. */
@@ -160,8 +164,9 @@ export function SessionScreen({ openVariantId }: { openVariantId: string | undef
 
   async function finish() {
     if (!active || unsavedCardio?.kind === 'error') return;
-    // Durée à la maison corrigée dans le volet : vide (pas chronométrée) ou de 1 à 600 min.
-    const typed = homeText === null ? undefined : parseHomeMinutes(homeText);
+    // Durée corrigée dans le volet : à la maison, vide (pas chronométrée) ou de 1 à 600 min ; à la salle (durée à
+    // vérifier), de 1 min au temps écoulé depuis le début.
+    const typed = homeText === null || !homeAtOpen ? undefined : parseMinutes(homeText, durationMax(homeAtOpen, home), home);
     if (typed === 'invalid') {
       setHomeError(true);
       return;
@@ -170,9 +175,10 @@ export function SessionScreen({ openVariantId }: { openVariantId: string | undef
     // Un bloc rempli mais pas validé est enregistré avec la fin de la séance, dans la même écriture.
     const withCardio = unsavedCardio ? addCardio(active, unsavedCardio.block, now) : active;
     openCardio(false);
-    // La durée affichée dans le volet est celle enregistrée (mesurée à son ouverture, ou corrigée).
-    const measure = homeAtOpen && { minutes: typed === undefined ? homeAtOpen.minutes : typed, live: homeAtOpen.live };
-    const { session, removed } = finishTimed(withCardio, now, measure ?? undefined);
+    // La durée affichée dans le volet est celle enregistrée (mesurée à son ouverture, ou corrigée) ; au-delà du seuil,
+    // la fin est la dernière saisie (version 1.62.0).
+    const plan = homeAtOpen ? finishPlan(withCardio, homeAtOpen, typed) : { endAt: now, home: undefined };
+    const { session, removed } = finishTimed(withCardio, plan.endAt, plan.home);
     setLastFinish({ sessionId: session.id, removed });
     navigateReplace('recap', session.id);
     await commit(session);
@@ -340,7 +346,8 @@ export function SessionScreen({ openVariantId }: { openVariantId: string | undef
           aria-label="Terminer la séance"
           aria-expanded={confirmFinish !== null}
           onClick={() => {
-            setHomeAtOpen(home ? homeMeasure(active, Date.now()) : null);
+            const measure = finishMeasure(active, Date.now());
+            setHomeAtOpen(home || measure.check ? measure : null);
             setHomeText(null);
             setHomeError(false);
             setConfirmFinish(missingFeelings(active).map((p) => p.variantId));
@@ -393,6 +400,9 @@ export function SessionScreen({ openVariantId }: { openVariantId: string | undef
             <HomeDurationDraft
               minutes={homeAtOpen.minutes}
               late={homeAtOpen.late}
+              check={homeAtOpen.check}
+              optional={home}
+              max={durationMax(homeAtOpen, home)}
               text={homeText}
               error={homeError}
               onText={(text) => {

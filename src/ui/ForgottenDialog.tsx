@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../app/store';
 import { navigate } from '../app/hooks';
 import { isForgotten, missingFeelings } from '../session/ops';
@@ -7,17 +7,40 @@ import { formatDurationLong, fromDateTimeLocal, toDateTimeLocal } from '../sessi
 import { MissingFeelings } from './MissingFeelings';
 
 /**
- * Séance oubliée (§6) : ouverte depuis plus de 4 heures à la réouverture.
+ * Séance oubliée (§6) : ouverte depuis plus de 4 heures à la réouverture : au lancement de l'appli, et, depuis la
+ * version 1.62.0, à chaque retour au premier plan (Chrome garde souvent l'appli en mémoire : sans cela, la fenêtre ne
+ * venait jamais).
  * Propose de la terminer à l'heure réelle (préremplie avec la dernière modification) ou de la poursuivre.
  * Rien n'est jamais terminé ni supprimé automatiquement.
  */
 export function ForgottenDialog() {
   const { active, commit, setLastFinish } = useApp();
   const [dismissed, setDismissed] = useState<string | null>(null);
-  const [openedAt] = useState(() => Date.now());
+  const [openedAt, setOpenedAt] = useState(() => Date.now());
   const [endText, setEndText] = useState<string | null>(null);
   const [error, setError] = useState(false);
-  const [missing] = useState(() => (active ? missingFeelings(active).map((p) => p.variantId) : []));
+  const [missing, setMissing] = useState(() => (active ? missingFeelings(active).map((p) => p.variantId) : []));
+  const activeRef = useRef(active);
+  activeRef.current = active;
+
+  // Retour au premier plan : une réouverture comme une autre (« Poursuivre » ne vaut que jusque-là).
+  useEffect(() => {
+    const reopened = () => {
+      if (document.visibilityState !== 'visible') return;
+      const current = activeRef.current;
+      setOpenedAt(Date.now());
+      setDismissed(null);
+      setEndText(null);
+      setError(false);
+      setMissing(current ? missingFeelings(current).map((p) => p.variantId) : []);
+    };
+    document.addEventListener('visibilitychange', reopened);
+    window.addEventListener('pageshow', reopened);
+    return () => {
+      document.removeEventListener('visibilitychange', reopened);
+      window.removeEventListener('pageshow', reopened);
+    };
+  }, []);
 
   if (!active || active.startedAt === null || dismissed === active.id || !isForgotten(active, openedAt)) return null;
   const startedAt = active.startedAt;
