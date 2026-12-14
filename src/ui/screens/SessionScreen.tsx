@@ -6,7 +6,6 @@ import {
   cancelAdditions,
   cancelLoss,
   elapsedMs,
-  finishSession,
   missingFeelings,
   newId,
   switchKept,
@@ -23,6 +22,8 @@ import { ExerciseCard } from '../ExerciseCard';
 import { finishLabel, MissingFeelings, remainingFeelings } from '../MissingFeelings';
 import { SaveIndicator } from '../SaveIndicator';
 import { titleOf } from '../sessionTitle';
+import { finishTimed, homeMeasure, parseHomeMinutes, type HomeMeasure } from '../../session/homeDuration';
+import { HomeDurationDraft } from '../HomeDuration';
 
 /**
  * État d'écran de la séance gardé en mémoire le temps de l'ouverture de l'appli : quitter le mode salle (fiche,
@@ -59,6 +60,10 @@ export function SessionScreen({ openVariantId }: { openVariantId: string | undef
   };
   /** Confirmation de fin ouverte : exercices sans ressenti relevés à l'ouverture. */
   const [confirmFinish, setConfirmFinish] = useState<string[] | null>(null);
+  // Séance à la maison (version 1.61.0) : durée retenue à l'ouverture du volet de fin, et sa correction éventuelle.
+  const [homeAtOpen, setHomeAtOpen] = useState<HomeMeasure | null>(null);
+  const [homeText, setHomeText] = useState<string | null>(null);
+  const [homeError, setHomeError] = useState(false);
   /** Confirmation de l'annulation de la séance ouverte ; échec de la suppression. */
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelFailed, setCancelFailed] = useState(false);
@@ -155,11 +160,19 @@ export function SessionScreen({ openVariantId }: { openVariantId: string | undef
 
   async function finish() {
     if (!active || unsavedCardio?.kind === 'error') return;
+    // Durée à la maison corrigée dans le volet : vide (pas chronométrée) ou de 1 à 600 min.
+    const typed = homeText === null ? undefined : parseHomeMinutes(homeText);
+    if (typed === 'invalid') {
+      setHomeError(true);
+      return;
+    }
     const now = Date.now();
     // Un bloc rempli mais pas validé est enregistré avec la fin de la séance, dans la même écriture.
     const withCardio = unsavedCardio ? addCardio(active, unsavedCardio.block, now) : active;
     openCardio(false);
-    const { session, removed } = finishSession(withCardio, now);
+    // La durée affichée dans le volet est celle enregistrée (mesurée à son ouverture, ou corrigée).
+    const measure = homeAtOpen && { minutes: typed === undefined ? homeAtOpen.minutes : typed, live: homeAtOpen.live };
+    const { session, removed } = finishTimed(withCardio, now, measure ?? undefined);
     setLastFinish({ sessionId: session.id, removed });
     navigateReplace('recap', session.id);
     await commit(session);
@@ -202,16 +215,10 @@ export function SessionScreen({ openVariantId }: { openVariantId: string | undef
         </a>
         <div className="session-title">
           <span className="muted small">{titleOf(active, variants)}</span>
-          {/* À la maison, pas de chronomètre (version 1.26.0) : la durée n'a pas d'importance. */}
-          {active.location === 'maison' ? (
-            <span className="session-place" data-testid="session-place">
-              À la maison
-            </span>
-          ) : (
-            <span className="chrono" role="timer" aria-label="Durée de la séance" data-testid="chrono">
-              {formatDuration(elapsedMs(active, now))}
-            </span>
-          )}
+          {/* À la maison aussi, chronométrée comme à la salle (version 1.61.0) ; le titre commence par « Maison ». */}
+          <span className="chrono" role="timer" aria-label="Durée de la séance" data-testid="chrono">
+            {formatDuration(elapsedMs(active, now))}
+          </span>
         </div>
         <SaveIndicator />
         {/* Annuler la séance : dans un menu, jamais dans la barre du pouce (appui par erreur). */}
@@ -332,7 +339,12 @@ export function SessionScreen({ openVariantId }: { openVariantId: string | undef
           className="btn"
           aria-label="Terminer la séance"
           aria-expanded={confirmFinish !== null}
-          onClick={() => setConfirmFinish(missingFeelings(active).map((p) => p.variantId))}
+          onClick={() => {
+            setHomeAtOpen(home ? homeMeasure(active, Date.now()) : null);
+            setHomeText(null);
+            setHomeError(false);
+            setConfirmFinish(missingFeelings(active).map((p) => p.variantId));
+          }}
         >
           Terminer
         </button>
@@ -377,6 +389,18 @@ export function SessionScreen({ openVariantId }: { openVariantId: string | undef
       {confirmFinish && (
         <BottomSheet title="Terminer la séance ?" onClose={() => setConfirmFinish(null)}>
           <MissingFeelings session={active} variantIds={confirmFinish} />
+          {homeAtOpen && (
+            <HomeDurationDraft
+              minutes={homeAtOpen.minutes}
+              late={homeAtOpen.late}
+              text={homeText}
+              error={homeError}
+              onText={(text) => {
+                setHomeText(text);
+                setHomeError(false);
+              }}
+            />
+          )}
           {(notDone.exercises.length > 0 || notDone.cardio.length > 0) && (
             <p className="planned-not-done" data-testid="planned-not-done">
               {[

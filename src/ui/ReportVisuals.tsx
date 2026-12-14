@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { formatMinutes } from '../cardio/model';
 import type { Exercise, MuscleGroup } from '../domain/types';
 import { alertBanner, type GroupAlert } from '../analysis/groupAlerts';
-import { comparedTo, lineText, workedSubGroups, type PeriodReport, type ReportSection } from '../analysis/report';
+import { comparedTo, homeDuration, lineText, workedSubGroups, type PeriodReport, type ReportSection } from '../analysis/report';
 import { progressionMeta, type LadderStep, type ReportScreen } from '../analysis/reportScreen';
 import { LEG_CARDIO_MINUTES, LEG_CARDIO_SETS, setsLabel } from '../analysis/weekly';
 import { MUSCLE_GROUP_LABELS } from '../library/seed';
@@ -124,6 +124,8 @@ export function ReportSessions({ report, screen }: { report: PeriodReport; scree
   const prevGym = previous.sessionCount - (previous.homeCount ?? 0);
   const known = gym - totals.unknownDuration;
   const minutes = (ms: number) => Math.round(ms / 60_000);
+  // Durée à la maison (version 1.61.0) : même ligne que le mail, en tuile.
+  const home = homeDuration(report);
   const reference = report.first ? (week ? 'Première semaine suivie' : 'Premier mois suivi') : `Par rapport ${comparedTo(report).with}`;
   return (
     <section className="frame report-section" aria-label="Séances">
@@ -143,6 +145,11 @@ export function ReportSessions({ report, screen }: { report: PeriodReport; scree
             sub={totals.unknownDuration > 0 ? `+ ${plural(totals.unknownDuration, 'séance sans durée', 'séances sans durée')}` : gym > 0 ? `${plural(gym, 'séance')} à la salle` : ''}
           >
             {compare && <Delta diff={minutes(totals.durationMs) - minutes(previous.durationMs)} format={formatMinutes} />}
+          </Tile>
+        )}
+        {home && (
+          <Tile label="Durée à la maison" value={home.value} sub={home.count}>
+            {home.diff !== undefined && <Delta diff={home.diff} format={formatMinutes} />}
           </Tile>
         )}
         {(totals.sessionCount > 0 || screen.cardio.before > 0) && (

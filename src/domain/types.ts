@@ -158,6 +158,14 @@ export interface Session {
    */
   pauseMs?: number;
   /**
+   * Durée retenue d'une séance à la maison (version 1.61.0), en minutes entières (1 à 600) : mesurée comme à la salle
+   * quand elle est saisie en direct, corrigée ou vidée dans le volet de fin ou le détail. Absent = pas chronométrée
+   * (saisie après coup, durée vidée, ou séance à la maison d'avant la version 1.61.0). Ignorée à la salle.
+   */
+  homeMinutes?: number;
+  /** Séance à la maison saisie en direct (version 1.61.0) : son heure de début est réelle. */
+  homeLive?: true;
+  /**
    * Séance terminée rouverte pour être complétée (version 1.28.0), seulement tant qu'elle est en cours : ce qui était
    * déjà fait reste fermé (corrigé depuis l'historique), et « Annuler les ajouts » la rend telle qu'elle était.
    */

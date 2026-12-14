@@ -524,10 +524,18 @@ fieldset.frame > legend {
   margin-top: var(--space-1);
 }
 
-/* Séance à la maison : le lieu à la place du chronomètre. */
-.session-place {
-  font-size: var(--fs-4);
-  font-weight: 700;
+/* Durée d'une séance à la maison (version 1.61.0) : volet de fin et détail de l'historique. */
+.home-duration.row {
+  justify-content: space-between;
+}
+
+.home-duration-text {
+  margin: 0;
+}
+
+.home-duration .row input {
+  width: 6em;
+  min-height: var(--tap);
 }
 
 .save-indicator {

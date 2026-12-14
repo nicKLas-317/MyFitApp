@@ -135,6 +135,9 @@ function sessionView(ctx: Context, s: Session) {
     lieu: place(s),
     ...(gym && s.startedAt !== null ? { debut: clock(s.startedAt) } : {}),
     ...(gym && s.startedAt !== null && s.endedAt !== null ? { duree_min: Math.round(elapsedMs(s, s.endedAt) / 60_000) } : {}),
+    // À la maison (version 1.61.0) : seulement chronométrée ; heure de début seulement si saisie en direct.
+    ...(!gym && s.homeMinutes !== undefined && s.homeLive && s.startedAt !== null ? { debut: clock(s.startedAt) } : {}),
+    ...(!gym && s.homeMinutes !== undefined ? { duree_min: s.homeMinutes } : {}),
     nom: sessionTitle(s, primaryOf),
     ...(s.origin === 'import' ? { importee: true } : {}),
     ...(s.fromPlan ? { prevue: true } : {}),

@@ -63,8 +63,11 @@ export function Recap({ sessionId }: { sessionId: string }) {
     <main className="screen recap">
       <h1>Séance terminée</h1>
       {home ? (
-        // À la maison, la durée n'a pas d'importance : ni heures ni durée.
-        <p className="muted">{session.startedAt !== null && `${formatDay(session.startedAt)} · `}à la maison</p>
+        // À la maison : pas d'heures ; la durée retenue quand elle est chronométrée (version 1.61.0).
+        <p className="muted">
+          {session.startedAt !== null && `${formatDay(session.startedAt)} · `}à la maison
+          {session.homeMinutes !== undefined && ` · ${formatDurationLong(session.homeMinutes * 60_000)}`}
+        </p>
       ) : (
         <p className="muted">
           {session.startedAt !== null && (

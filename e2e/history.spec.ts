@@ -104,6 +104,9 @@ test.describe('Historique, analyse et Mon poids', () => {
   });
 
   test('§20 et 52. Mon poids : saisie en une action, pesée invalide refusée, correction, suppression, taille', async ({ page }) => {
+    // Horloge figée (version 1.61.0) : le graphique montre 3 mois par défaut ; sans elle, la pesée du 1er septembre en
+    // sortait à partir du 2 décembre 2026, date réelle.
+    await page.clock.setFixedTime(new Date('2026-10-20T12:00:00'));
     await seed(page, SESSIONS);
     await openScreen(page, 'Mon poids');
     await expect(page.getByText('Aucune pesée. Elle n’est jamais obligatoire.')).toBeVisible();

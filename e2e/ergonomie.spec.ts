@@ -532,6 +532,22 @@ const SCREENS_225: [string, (page: Page) => Promise<void>][] = [
       await expect(duration).toContainText('1 séance sans durée');
       await expect(duration.locator('.kpi-delta')).toBeVisible();
     }],
+    // Durée à la maison (version 1.61.0) : 10 min la semaine du 5 octobre, 14 min sur 2 séances à la maison celle du 12 ;
+    // tuile « Durée à la maison » avec l'écart.
+    ['Bilan de la semaine, durée à la maison', async (page: Page) => {
+      await page.goto('./');
+      const base = (await readSessions(page)).find((x) => x.id === 'sim-2026-10-15')!;
+      const home = (id: string, date: string, minutes?: number): Session => ({
+        ...base, id, date, startedAt: new Date(`${date}T08:00:00`).getTime(), endedAt: new Date(`${date}T08:30:00`).getTime(), location: 'maison',
+        name: 'Séance du test', ...(minutes !== undefined ? { homeMinutes: minutes, homeLive: true as const } : {}),
+      });
+      await writeSessions(page, [home('maison-1007', '2026-10-07', 10), home('maison-1013', '2026-10-13', 14), home('maison-1014', '2026-10-14')]);
+      await reloadAfterWrites(page);
+      await page.goto('./#/bilan-periode/semaine/2026-10-12');
+      const tile = page.locator('[data-testid="report-tile"][data-label="Durée à la maison"]');
+      await expect(tile).toContainText(/1\sséance\schronométrée\ssur\s2/);
+      await expect(tile.locator('.kpi-delta')).toBeVisible();
+    }],
   ];
 
 test.describe('Ergonomie de la saisie et harmonisation du style', () => {
@@ -884,13 +900,13 @@ test.describe('Ergonomie de la saisie et harmonisation du style', () => {
     test.setTimeout(120_000);
     await prepare225(page);
     await page.setViewportSize({ width: 360, height: 800 });
-    // Séance à la maison (version 1.26.0) : accueil avec « Maison » choisi, séance sans chronomètre, puis son détail
+    // Séance à la maison (version 1.26.0) : accueil avec « Maison » choisi, séance chronométrée (version 1.61.0), puis son détail
     // avec le lieu.
     await page.goto('./');
     await page.getByRole('group', { name: 'Lieu de la séance libre' }).getByRole('button', { name: 'Maison' }).click();
     await expectClean(page, 'Accueil, séance à la maison choisie');
     await page.getByRole('button', { name: 'Démarrer une séance à la maison' }).click();
-    await expect(page.getByTestId('session-place')).toBeVisible();
+    await expect(page.locator('.session-title .muted')).toHaveText(/^Maison\b/);
     // Menu « ⋯ » de l'en-tête et annulation (version 1.27.0) : rien de saisi.
     await page.getByRole('button', { name: 'Actions : Séance' }).click();
     await expectClean(page, 'Séance, menu de l’en-tête');
@@ -929,14 +945,29 @@ test.describe('Ergonomie de la saisie et harmonisation du style', () => {
     await expectClean(page, 'Passer à la salle, texte agrandi', 1.15);
     await largerSwitch();
     await page.getByRole('button', { name: 'Non, rester à la maison' }).click();
+    // Durée à la maison (version 1.61.0) : 20 min en direct, dans le volet de fin, puis le champ ouvert (texte agrandi compris).
+    await page.clock.setFixedTime(new Date('2026-10-22T19:50:00'));
     await page.getByRole('button', { name: 'Terminer la séance' }).click();
+    await expect(finishSheet(page).getByTestId('home-duration-text')).toHaveText('Durée : 20 min');
+    await expectClean(page, 'Volet de fin à la maison, durée');
+    await finishSheet(page).getByRole('button', { name: 'Modifier la durée' }).click();
+    await expect(finishSheet(page).getByLabel('Durée (min)')).toHaveValue('20');
+    await expectClean(page, 'Volet de fin à la maison, durée modifiée');
+    const largerDuration = await largeText(page);
+    await expectClean(page, 'Volet de fin à la maison, durée modifiée, texte agrandi', 1.15);
+    await largerDuration();
     await finishSheet(page).getByRole('button', { name: 'Oui, terminer' }).click();
     await expect(page.getByRole('heading', { name: 'Séance terminée' })).toBeVisible();
     await expectClean(page, 'Récapitulatif de fin, à la maison');
     const homeSession = (await readSessions(page)).find((x) => x.location === 'maison')!;
+    expect(homeSession.homeMinutes).toBe(20);
     await page.goto(`./#/historique/${homeSession.id}`);
     await expect(page.getByRole('group', { name: 'Lieu de la séance' })).toBeVisible();
+    await expect(page.getByTestId('home-duration-text')).toHaveText('Durée : 20 min');
     await expectClean(page, 'Détail d’une séance à la maison');
+    await page.getByRole('button', { name: 'Modifier la durée' }).click();
+    await expectClean(page, 'Détail d’une séance à la maison, durée modifiée');
+    await page.getByRole('button', { name: 'Annuler', exact: true }).click();
     // Compléter la séance du jour (version 1.28.0) : bouton principal du détail, bouton secondaire de l'accueil, séance
     // rouverte avec ce qui était fait fermé (texte agrandi compris), puis « Annuler les ajouts ».
     await expect(page.getByRole('button', { name: 'Compléter cette séance' })).toBeVisible();

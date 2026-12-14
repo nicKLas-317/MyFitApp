@@ -149,7 +149,7 @@ test.describe('Liste d’ajout par sous-groupe (version 1.58.0)', () => {
     // À la maison : le banc à lombaires fait (3 j), les exercices de la salle « jamais fait à la maison ».
     await page.getByRole('button', { name: 'Actions : Séance' }).click();
     await page.getByRole('menuitem', { name: 'Passer à la maison' }).click();
-    await expect(page.getByText('À la maison')).toBeVisible();
+    await expect(page.locator('.session-title .muted')).toHaveText(/^Maison\b/);
     await page.getByRole('link', { name: 'Ajouter un exercice' }).click();
     await expect(page.getByRole('group', { name: 'Filtrer par groupe musculaire' }).getByRole('button', { name: 'Dos' })).toHaveAttribute('aria-pressed', 'true');
     const home = await sections(page);

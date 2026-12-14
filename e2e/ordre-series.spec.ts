@@ -104,7 +104,7 @@ test.describe('Ordre de la liste d’ajout d’un exercice (version 1.49.0)', ()
     // Séance à la maison : « Récents » d'après les séances à la maison seulement.
     await page.getByRole('button', { name: 'Actions : Séance' }).click();
     await page.getByRole('menuitem', { name: 'Passer à la maison' }).click();
-    await expect(page.getByText('À la maison')).toBeVisible();
+    await expect(page.locator('.session-title .muted')).toHaveText(/^Maison\b/);
     await page.getByRole('link', { name: 'Ajouter un exercice' }).click();
     await expect(page.locator('.pick-tier')).toHaveText(['Favoris', 'Récents', 'Tous les exercices']);
     t = await tiers(page);

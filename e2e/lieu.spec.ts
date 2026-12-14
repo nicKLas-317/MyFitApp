@@ -48,8 +48,9 @@ test.describe('Changer le lieu d’une séance en cours (version 1.30.0)', () =>
     await page.getByRole('button', { name: 'Démarrer une séance à la maison' }).click();
     const pecDeck = await addExercise(page, 'pec deck', 'Pec deck', '15');
     await expect(pecDeck.getByTestId('next-target')).toHaveText('3 × 8 à 15 kg');
-    await expect(page.getByTestId('session-place')).toHaveText('À la maison');
-    await expect(page.getByTestId('chrono')).toHaveCount(0);
+    // À la maison aussi, le chronomètre (version 1.61.0) ; le titre commence par « Maison ».
+    await expect(page.locator('.session-title .muted')).toHaveText(/^Maison\b/);
+    await expect(page.getByTestId('chrono')).toBeVisible();
 
     // Maison → Salle, aucune série : sans confirmation ; chrono depuis le début (10 min), cible de la salle.
     await page.clock.setFixedTime(new Date('2026-10-28T18:10:00'));
@@ -57,7 +58,7 @@ test.describe('Changer le lieu d’une séance en cours (version 1.30.0)', () =>
     await page.getByRole('menuitem', { name: 'Passer à la salle' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByTestId('chrono')).toHaveText('10:00');
-    await expect(page.getByTestId('session-place')).toHaveCount(0);
+    await expect(page.locator('.session-title .muted')).toHaveText(/^Salle\b/);
     await expect(pecDeck.getByTestId('next-target')).toHaveText('3 × 9 à 30 kg');
     await expect.poll(async () => (await readSessions(page)).find((s) => s.state === 'active')?.performances[0]?.weightKg).toBe(30);
     let active = (await readSessions(page)).find((s) => s.state === 'active')!;
@@ -90,8 +91,8 @@ test.describe('Changer le lieu d’une séance en cours (version 1.30.0)', () =>
     await headerMenu(page);
     await page.getByRole('menuitem', { name: 'Passer à la maison' }).click();
     await sheet.getByRole('button', { name: 'Oui, passer à la maison' }).click();
-    await expect(page.getByTestId('session-place')).toHaveText('À la maison');
-    await expect(page.getByTestId('chrono')).toHaveCount(0);
+    await expect(page.locator('.session-title .muted')).toHaveText(/^Maison\b/);
+    await expect(page.getByTestId('chrono')).toBeVisible();
     await expect(again.locator('.card-summary')).toHaveText('30 kg · 1/3');
     await expect.poll(async () => (await readSessions(page)).find((s) => s.state === 'active')?.location).toBe('maison');
     active = (await readSessions(page)).find((s) => s.state === 'active')!;

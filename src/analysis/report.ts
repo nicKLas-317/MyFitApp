@@ -30,6 +30,12 @@ export interface PeriodTotals {
    * d'importance : elles n'entrent pas dans la durée en salle et ne sont jamais « sans durée ».
    */
   homeCount?: number;
+  /**
+   * Séances à la maison chronométrées (version 1.61.0) et leur durée totale, en minutes ; absents s'il n'y en a pas.
+   * Une séance à la maison saisie après coup, ou d'avant la version 1.61.0, n'a pas de durée.
+   */
+  homeTimed?: number;
+  homeMinutes?: number;
   /** Durée totale des séances à la salle dont le début et la fin sont connus. */
   durationMs: number;
   /**
@@ -207,14 +213,28 @@ function totalsOf(sessions: readonly Session[], period: Pick<ReportPeriod, 'star
   let durationMs = 0;
   let unknownDuration = 0;
   let homeCount = 0;
+  let homeTimed = 0;
+  let homeMinutes = 0;
   for (const s of list) {
-    // À la maison, la durée n'a pas d'importance : ni durée en salle, ni « sans durée ».
-    if (s.location === 'maison') homeCount++;
+    // À la maison : jamais dans la durée en salle ; sa propre durée quand elle est chronométrée (version 1.61.0).
+    if (s.location === 'maison') {
+      homeCount++;
+      if (s.homeMinutes !== undefined) {
+        homeTimed++;
+        homeMinutes += s.homeMinutes;
+      }
+    }
     // Séance complétée (version 1.28.0) : la somme de ses périodes, sans la pause.
     else if (s.startedAt !== null && s.endedAt !== null) durationMs += elapsedMs(s, s.endedAt);
     else unknownDuration++;
   }
-  return { sessionCount: list.length, ...(homeCount > 0 ? { homeCount } : {}), durationMs, unknownDuration };
+  return {
+    sessionCount: list.length,
+    ...(homeCount > 0 ? { homeCount } : {}),
+    ...(homeTimed > 0 ? { homeTimed, homeMinutes } : {}),
+    durationMs,
+    unknownDuration,
+  };
 }
 
 /**
@@ -393,6 +413,23 @@ export function comparedTo(report: PeriodReport): { with: string; same: string }
   return report.period.kind === 'week' ? { with: 'à la semaine dernière', same: 'la semaine dernière' } : { with: 'au mois dernier', same: 'le mois dernier' };
 }
 
+/**
+ * Durée à la maison (version 1.61.0), à part de la durée en salle : seulement si la période ou la période comparée a une
+ * séance à la maison chronométrée (les bilans d'avant ne changent pas). « 42 min », « 3 séances chronométrées sur 5 » ;
+ * écart en minutes seulement quand la période comparée en a une, comme la durée en salle ensuite (une séance sans durée
+ * compte pour 0).
+ */
+export function homeDuration(report: PeriodReport): { value: string; count: string; diff?: number } | null {
+  const { totals, previous } = report;
+  const timed = totals.homeTimed ?? 0;
+  const before = previous.homeTimed ?? 0;
+  if (timed === 0 && before === 0) return null;
+  const homeCount = totals.homeCount ?? 0;
+  const value = timed > 0 || homeCount === 0 ? formatDurationLong((totals.homeMinutes ?? 0) * 60_000) : 'inconnue';
+  const count = homeCount > 0 ? `${timed} ${timed > 1 ? 'séances chronométrées' : 'séance chronométrée'} sur ${homeCount}` : '';
+  return { value, count, ...(!report.first && before > 0 ? { diff: (totals.homeMinutes ?? 0) - (previous.homeMinutes ?? 0) } : {}) };
+}
+
 /** « +1 », « −2 », ou null à égalité. */
 function signed(diff: number, format: (n: number) => string): string | null {
   if (diff === 0) return null;
@@ -430,6 +467,12 @@ export function reportSections(report: PeriodReport, variantName: (variantId: st
       const minutes = (ms: number) => Math.round(ms / 60_000);
       line.push(', ', em(compare(signed(minutes(totals.durationMs) - minutes(previous.durationMs), formatMinutes))));
     }
+    sessionsLines.push(line);
+  }
+  const home = homeDuration(report);
+  if (home) {
+    const line: ReportLine = [`Durée à la maison : ${home.value}${home.count ? `, ${home.count}` : ''}`];
+    if (home.diff !== undefined) line.push(', ', em(compare(signed(home.diff, formatMinutes))));
     sessionsLines.push(line);
   }
   if (totals.sessionCount > 0) {

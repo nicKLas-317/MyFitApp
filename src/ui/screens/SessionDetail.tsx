@@ -17,6 +17,8 @@ import { exerciseColorProps } from '../groupColors';
 import { Crown } from '../Crown';
 import { recordKeys } from '../../analysis/records';
 import { autoTitleOf, titleOf } from '../sessionTitle';
+import { setHomeMinutes } from '../../session/homeDuration';
+import { HomeDurationEditor } from '../HomeDuration';
 
 const FEELING_ORDER: Feeling[] = ['tres_bien', 'bien', 'moyen', 'mal', 'tres_mal', 'inconnu'];
 
@@ -100,7 +102,7 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
       </header>
       <p className="muted">
         {formatIsoDay(session.date)}
-        {/* À la maison, la durée n'a pas d'importance : ni heures ni durée (version 1.26.0). */}
+        {/* À la maison, pas d'heures (version 1.26.0) ; la durée est dans son champ, plus bas (version 1.61.0). */}
         {home && ' · à la maison'}
         {!home && session.startedAt !== null && ` · ${formatHour(session.startedAt)}`}
         {!home &&
@@ -230,6 +232,14 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
           }}
         />
       </div>
+      {/* Durée d'une séance à la maison (version 1.61.0) : corrigée ou vidée après coup. */}
+      {home && (
+        <HomeDurationEditor
+          key={session.homeMinutes ?? 'vide'}
+          minutes={session.homeMinutes ?? null}
+          onSave={(minutes) => void save(setHomeMinutes(session, minutes, Date.now()))}
+        />
+      )}
       {/* Lieu (version 1.26.0) : le changer fait passer les exercices à charge d'un suivi à l'autre, tous deux recalculés. */}
       <div className="name-form">
         <p className="field-label" id={`${id}-place`}>

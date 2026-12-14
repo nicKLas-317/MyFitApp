@@ -4,6 +4,14 @@ Ce qui a changé à chaque version de MyFitApp, de la plus récente à la plus a
 
 Les commits sans changement de numéro (documentation, tests, workflow) sont rangés sous la version en cours à ce moment-là.
 
+## 1.61.0 — 14 déc. 2026
+
+Séances à la maison chronométrées.
+- Une séance à la maison saisie en direct est chronométrée comme à la salle : le chronomètre s'affiche dans l'en-tête (avant, « À la maison » à sa place), la durée retenue s'affiche dans le volet de fin (« Durée : 14 min ») et au récapitulatif, sans appui de plus. Avant, ni heure ni durée à la maison
+- Saisie après coup (moins de 3 min, moins de 20 s par série en moyenne, ou moins de temps que le cardio, du début à « Terminer ») : pas chronométrée, sauf si la durée est remplie. « Modifier » dans le volet de fin et dans le détail de l'historique : durée corrigée, remplie ou vidée
+- Bilans de la semaine et du mois, et mail : « Durée à la maison : 42 min, 3 séances chronométrées sur 5 », à part de la durée en salle (inchangée), comparée seulement quand la période d'avant a une séance chronométrée. Export coach : « debut » et « duree_min » à la maison (« duree_min » seul pour une durée remplie après coup), règle « Salle et maison » mise à jour. Sauvegarde : `homeMinutes` et `homeLive`, format 7 inchangé. Les anciennes séances à la maison restent sans durée
+- Test « Mon poids » : horloge figée (il dépendait de la date réelle et échouait depuis le 2 décembre 2026)
+
 ## 1.60.0 — 26 nov. 2026
 
 Séries par semaine : le même total que le récapitulatif.

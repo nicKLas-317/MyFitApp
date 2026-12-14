@@ -5,6 +5,7 @@ import { isValidHeight, isValidWeighIn } from '../body/model';
 import { activityErrors } from '../activities/model';
 import { legacyPlanErrors, migratePlan, planErrors, planExercises, planOriginErrors } from '../plan/model';
 import { isIsoDate } from '../session/format';
+import { HOME_MINUTES_MAX } from '../session/homeDuration';
 import { isFeeling } from './feelings';
 import { MUSCLE_GROUPS } from '../domain/muscleGroups';
 import { APP_ID } from './backupFormat';
@@ -97,6 +98,11 @@ function validateSession(s: unknown, path: string, errors: string[]): void {
   if (s.location !== undefined && s.location !== 'maison') errors.push(`${path}.location invalide.`);
   // Séance complétée (version 1.28.0) : pause en millisecondes ; partie fermée seulement pendant la séance.
   if (s.pauseMs !== undefined && !(isInt(s.pauseMs) && s.pauseMs >= 0)) errors.push(`${path}.pauseMs invalide.`);
+  // Durée à la maison (version 1.61.0) : minutes entières de 1 à 600 ; saisie en direct : true.
+  if (s.homeMinutes !== undefined && !(isInt(s.homeMinutes) && s.homeMinutes >= 1 && s.homeMinutes <= HOME_MINUTES_MAX)) {
+    errors.push(`${path}.homeMinutes invalide.`);
+  }
+  if (s.homeLive !== undefined && s.homeLive !== true) errors.push(`${path}.homeLive invalide.`);
   if (s.locked !== undefined) {
     const l = s.locked;
     const ids = (v: unknown) => Array.isArray(v) && v.every(isStr);

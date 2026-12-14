@@ -32,7 +32,7 @@ test.describe('Compléter une séance terminée le même jour (version 1.28.0)',
     // Rouverte, à la maison : le développé est fermé (« déjà fait », ne s'ouvre pas) ; « Annuler les ajouts » sans ajout
     // rend la séance du matin telle quelle.
     await link.click();
-    await expect(page.getByTestId('session-place')).toHaveText('À la maison');
+    await expect(page.locator('.session-title .muted')).toHaveText(/^Maison\b/);
     const incline = exerciseCard(page, 'Développé incliné — Haltères');
     await expect(incline.getByTestId('locked')).toHaveText(' · déjà fait');
     await expect(incline.locator('button.card-header')).toHaveCount(0);

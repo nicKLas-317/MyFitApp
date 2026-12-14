@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { addExercise, doExercise, finishSession, openScreen, readExercises, readSessions, reloadAfterWrites } from './helpers';
 
 test.describe('Salle et maison (version 1.26.0)', () => {
-  test('258. Séance libre à la maison : sans chronomètre, suivi de la maison à part ; lieu changé dans le détail, les deux suivis recalculés', async ({ page }) => {
+  test('258. Séance libre à la maison : chronomètre comme à la salle, suivi de la maison à part ; lieu changé dans le détail, les deux suivis recalculés', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-10-26T18:00:00'));
     await page.goto('./');
     // Salle par défaut : le choix du lieu est sous le bouton de la séance libre.
@@ -23,8 +23,9 @@ test.describe('Salle et maison (version 1.26.0)', () => {
     await place.getByRole('button', { name: 'Maison' }).click();
     await expect(place.getByRole('button', { name: 'Maison' })).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: 'Démarrer une séance à la maison' }).click();
-    await expect(page.getByTestId('session-place')).toHaveText('À la maison');
-    await expect(page.getByTestId('chrono')).toHaveCount(0);
+    // Chronométrée comme à la salle (version 1.61.0) ; le titre commence par « Maison ».
+    await expect(page.locator('.session-title .muted')).toHaveText(/^Maison\b/);
+    await expect(page.getByTestId('chrono')).toBeVisible();
     // Récents : le curl (de la salle) est proposé ; à la maison, il demande son poids de départ.
     const curl = await addExercise(page, 'curl biceps haltères', 'Curl biceps haltères', '6');
     await expect(curl.getByTestId('next-target')).toHaveText('3 × 8 à 6 kg / haltère');

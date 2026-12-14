@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useApp } from '../app/store';
 import { navigate } from '../app/hooks';
-import { finishSession, isForgotten, missingFeelings } from '../session/ops';
+import { isForgotten, missingFeelings } from '../session/ops';
+import { finishTimed } from '../session/homeDuration';
 import { formatDurationLong, fromDateTimeLocal, toDateTimeLocal } from '../session/format';
 import { MissingFeelings } from './MissingFeelings';
 
@@ -29,7 +30,8 @@ export function ForgottenDialog() {
       setError(true);
       return;
     }
-    const { session, removed } = finishSession(active, end);
+    // À la maison (version 1.61.0) : durée mesurée jusqu'à l'heure de fin réelle.
+    const { session, removed } = finishTimed(active, end);
     setLastFinish({ sessionId: session.id, removed });
     setDismissed(active.id);
     navigate('recap', session.id);
