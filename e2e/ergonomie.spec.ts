@@ -998,6 +998,52 @@ test.describe('Ergonomie de la saisie et harmonisation du style', () => {
     await expect.poll(async () => (await readSessions(page)).find((x) => x.id === homeSession.id)?.state).toBe('done');
   });
 
+  test('225. Séance, chronomètre de plus d’une heure', async ({ page }) => {
+    // En-tête de la séance (version 1.62.1) : au-delà d'une heure, « Enregistré » passe sur la ligne du nom et le
+    // chronomètre (« 1:30:00 », « 12:00:00 ») ne le chevauche plus, ni le menu ; sous une heure, rien ne bouge.
+    await prepare225(page);
+    await startSession(page);
+    await doExercise(await addExercise(page, 'pec deck', 'Pec deck'), 3, 'Bien');
+    const header = () =>
+      page.evaluate(() => {
+        const box = (e: Element) => e.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector('[data-testid="chrono"]')!);
+        const chrono = range.getBoundingClientRect();
+        const save = box(document.querySelector('.save-indicator')!);
+        const title = box(document.querySelector('.session-title .muted')!);
+        const menu = box(document.querySelector('.session-header button')!);
+        const apart = (a: DOMRect, b: DOMRect) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+        return { clear: apart(chrono, save) && chrono.right <= menu.left - 8, saveTop: Math.round(save.top), titleTop: Math.round(title.top), saveText: document.querySelector('.save-indicator')!.textContent };
+      });
+    const sizes = [...SIZES_225, [320, 1.15]] as const;
+    for (const [time, chrono, long] of [['20:29:59', '59:59', false], ['21:00:00', '1:30:00', true], ['2026-10-23T08:00:00', '12:30:00', true]] as const) {
+      await page.clock.setFixedTime(new Date(time.includes('T') ? time : `2026-10-22T${time}`));
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      // Séance oubliée (plus de 4 h) : « Poursuivre », l'en-tête reste celui de la séance.
+      const forgotten = page.getByRole('dialog', { name: 'Séance toujours en cours' });
+      if (long && chrono.startsWith('12')) await forgotten.getByRole('button', { name: 'Poursuivre' }).click();
+      await expect(page.getByTestId('chrono')).toHaveText(chrono);
+      for (const [width, scale] of sizes) {
+        await page.setViewportSize({ width, height: 800 });
+        const undo = scale > 1 ? await largeText(page) : async () => {};
+        await toTop(page);
+        const h = await header();
+        expect(h.saveText, `${chrono}, ${width} px × ${scale}`).toBe('Enregistré');
+        // Sous une heure : « Enregistré » centré comme avant (plus bas que le nom), jamais déplacé ; 320 px avec le texte
+        // à 115 % n'est pas une taille contrôlée (§3.1) : « 59:59 » y touchait déjà « Enregistré » avant la version 1.62.1.
+        if (long) {
+          expect(h, `${chrono}, ${width} px × ${scale}`).toMatchObject({ clear: true, saveTop: h.titleTop });
+          await expectClean(page, `Séance, chronomètre ${chrono} (${width} px)`, scale);
+        } else {
+          expect(h.saveTop, `${chrono}, ${width} px × ${scale}`).toBeGreaterThan(h.titleTop);
+          if (!(width === 320 && scale > 1)) expect(h.clear, `${chrono}, ${width} px × ${scale}`).toBe(true);
+        }
+        await undo();
+      }
+    }
+  });
+
   test('225. Séance oubliée : fenêtre à la réouverture', async ({ page }) => {
     await prepare225(page);
     await page.setViewportSize({ width: 360, height: 800 });

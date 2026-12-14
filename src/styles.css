@@ -543,6 +543,12 @@ fieldset.frame > legend {
   text-align: right;
 }
 
+/* Chronomètre d'une heure ou plus (version 1.62.1) : « Enregistré » sur la ligne du nom de la séance, le chronomètre
+   s'étend dessous jusqu'au menu « ⋯ ». Sous une heure, rien ne change. */
+.session-header.long-chrono .save-indicator {
+  align-self: flex-start;
+}
+
 .save-indicator.ok {
   color: var(--vert);
 }

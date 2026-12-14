@@ -215,7 +215,9 @@ export function SessionScreen({ openVariantId }: { openVariantId: string | undef
 
   return (
     <main className="screen session gym-mode">
-      <header className="session-header">
+      {/* Au-delà d'une heure (« 3:30:00 »), « Enregistré » remonte sur la ligne du nom : le chronomètre a toute sa
+          ligne jusqu'au menu (version 1.62.1 ; il chevauchait « Enregistré » à 360 px avec le texte à 115 %, et à 320 px). */}
+      <header className={`session-header${elapsedMs(active, now) >= 3_600_000 ? ' long-chrono' : ''}`}>
         <a href="#/" className="back" aria-label="Accueil">
           ‹
         </a>

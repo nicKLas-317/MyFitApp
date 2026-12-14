@@ -4,6 +4,11 @@ Ce qui a changé à chaque version de MyFitApp, de la plus récente à la plus a
 
 Les commits sans changement de numéro (documentation, tests, workflow) sont rangés sous la version en cours à ce moment-là.
 
+## 1.62.1 — 14 déc. 2026
+
+En-tête de la séance : chronomètre d'une heure ou plus.
+- Au-delà d'une heure (« 3:30:00 »), « Enregistré » passe sur la ligne du nom de la séance : le chronomètre a toute sa ligne jusqu'au menu « ⋯ ». Avant, il chevauchait « Enregistré » à 360 px avec le texte à 115 % et à 320 px (dès « 12:00:00 » à 360 px). Sous une heure, rien ne change
+
 ## 1.62.0 — 14 déc. 2026
 
 Séance oubliée : la durée à vérifier.
