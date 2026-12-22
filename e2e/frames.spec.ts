@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import depart from '../docs/exemples/depart-exemple.json' with { type: 'json' };
 import { FRAME_SELECTOR } from '../src/ui/frames';
-import { addExercise, openScreen, reloadAfterWrites } from './helpers';
+import { addExercise, chooseGym, openScreen, reloadAfterWrites } from './helpers';
 
 /** Palette des cadres (--frame-1 à --frame-5), telle que le navigateur la calcule. */
 const PALETTE = ['rgb(255, 228, 74)', 'rgb(62, 230, 238)', 'rgb(140, 200, 255)', 'rgb(199, 155, 255)', 'rgb(255, 122, 214)'];
@@ -190,7 +190,8 @@ test.describe('Filtres du bilan et cadres de section', () => {
 
     // Séance : la carte d'exercice tient dans l'écran, cadres compris.
     await page.goto('./');
-    await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+    await chooseGym(page);
+    await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     await addExercise(page, 'chest press', 'Chest press');
     await addExercise(page, 'pec deck', 'Pec deck', '30');
     await checkFrames(page, 'Séance', 2, 'neutre');
@@ -271,7 +272,8 @@ test.describe('Filtres du bilan et cadres de section', () => {
 
     // Séance : la carte de chaque exercice a la couleur de son groupe principal.
     await page.goto('./');
-    await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+    await chooseGym(page);
+    await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     await addExercise(page, 'chest press', 'Chest press');
     await addExercise(page, 'tirage vertical', 'Tirage vertical — Prise moyenne');
     await addExercise(page, 'curl marteau', 'Curl marteau', '12');

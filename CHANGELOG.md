@@ -4,6 +4,14 @@ Ce qui a changé à chaque version de MyFitApp, de la plus récente à la plus a
 
 Les commits sans changement de numéro (documentation, tests, workflow) sont rangés sous la version en cours à ce moment-là.
 
+## 1.67.1 — 22 déc. 2026
+
+Durée totale des bilans sans fausse baisse, et lieu proposé selon l'heure sur l'accueil (§19.7, §5.10).
+- Bilans : la durée totale n'est comparée que si aucune des deux périodes n'a de séance à la maison non chronométrée ; sinon l'écart porte sur la salle seule, avec la ligne « Écart de durée sur la salle seule : séance à la maison non chronométrée cette semaine. » (« la semaine dernière », « cette semaine et la semaine dernière », pluriel, mois). Même règle à l'écran, dans le mail et dans le texte du bilan de l'export pour le coach (et sa règle « Salle et maison »). Sans aucune séance à la maison chronométrée des deux côtés, pas de ligne (la durée totale y est celle de la salle)
+- N'est plus vrai : en version 1.67.0, la salle seule seulement quand la période comparée n'avait aucune séance à la maison chronométrée (« aucune séance à la maison chronométrée la semaine dernière ») ; une séance à la maison non chronométrée dans la période faisait baisser la durée totale (« −20 min »)
+- Accueil : « Maison » proposée avant 10 h, « Salle » à partir de 10 h (heure du téléphone, à l'ouverture de l'accueil) ; un appui sur l'autre puce change le lieu. Les séances à la maison du matin et à la salle du midi, séance prévue comprise, redeviennent à 1 appui
+- N'est plus vrai : « Salle » toujours proposée par défaut (versions 1.26.0 à 1.67.0)
+
 ## 1.67.0 — 22 déc. 2026
 
 Bilans de la semaine et du mois : une seule durée totale (§19.7).

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addExercise, exerciseCard, finishSession, readSessions } from './helpers';
+import { addExercise, chooseGym, exerciseCard, finishSession, readSessions } from './helpers';
 
 test.describe('Planche en secondes (§4.0, §7.13, version 1.25.0)', () => {
   test('254. Planche : 3 × 20 s sans charge, séries par pas de 5 s, +5 s après deux vertes ; fiche, historique et détail en secondes, jamais « 0 kg »', async ({ page }) => {
@@ -7,7 +7,8 @@ test.describe('Planche en secondes (§4.0, §7.13, version 1.25.0)', () => {
     await page.goto('./');
 
     // Première fois : « gainage » trouve la planche ; ni poids de départ ni champ de poids.
-    await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+    await chooseGym(page);
+    await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     await page.getByRole('link', { name: 'Ajouter un exercice' }).click();
     await page.getByRole('searchbox', { name: 'Rechercher un exercice' }).fill('gainage');
     await page.getByRole('button', { name: /^Planche/ }).first().click();
@@ -35,7 +36,8 @@ test.describe('Planche en secondes (§4.0, §7.13, version 1.25.0)', () => {
     // Le lendemain : deuxième verte → 3 × 25 s.
     await page.clock.setFixedTime(new Date('2026-10-28T18:00:00'));
     await page.goto('./');
-    await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+    await chooseGym(page);
+    await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     const again = await addExercise(page, 'planche', 'Planche');
     await expect(again.getByTestId('last-time')).toContainText('Dernière fois20 s · 20 s · 20 s · 27/10');
     await expect(again.getByTestId('same-target')).toHaveText('= Même cible : consolide');
@@ -68,7 +70,8 @@ test.describe('Planche en secondes (§4.0, §7.13, version 1.25.0)', () => {
     // Troisième séance : la carte reprend 3 × 25 s avec « ↑ +5 s » ; à 360 px, elle tient dans l'écran.
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('./');
-    await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+    await chooseGym(page);
+    await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     const third = await addExercise(page, 'plank', 'Planche');
     await expect(third.getByTestId('next-target')).toHaveText('3 × 25 s');
     await expect(third.getByTestId('progress-marker')).toHaveText('↑ +5 s');

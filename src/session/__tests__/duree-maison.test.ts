@@ -159,29 +159,34 @@ describe('Durée d’une séance à la maison (version 1.61.0)', () => {
     expect(week9.lines.slice(0, 3)).toEqual([
       '6 séances (dont 5 à la maison), +3 par rapport à la semaine dernière',
       'Durée totale : 1 h 27, dont salle 45 min · dont maison 42 min (3 séances chronométrées sur 5), autant que la semaine dernière',
-      'Écart de durée sur la salle seule : aucune séance à la maison chronométrée la semaine dernière.',
+      'Écart de durée sur la salle seule : séances à la maison non chronométrées cette semaine et la semaine dernière.',
     ]);
     expect(durationSummary(week9.report)).toEqual({
       value: '1 h 27', totalMinutes: 87, detail: 'dont salle 45 min · dont maison 42 min (3 séances chronométrées sur 5)', unknown: '', diff: 0, gymOnly: true,
+      untimed: { current: 2, previous: 2 },
     });
-    // Semaine suivante : la précédente a des séances à la maison chronométrées : durée totale comparée (30 contre 87).
+    // Semaine suivante (version 1.67.1) : la précédente a 2 séances à la maison non chronométrées : écart sur la salle
+    // seule (0 contre 45 ; −57 min sur la durée totale en version 1.67.0).
     const week16 = report(16);
-    expect(week16.lines).toContain('Durée totale : 30 min, dont maison 30 min (2 séances chronométrées sur 2), −57 min par rapport à la semaine dernière');
-    expect(week16.lines.some((l) => l.startsWith('Écart de durée'))).toBe(false);
+    expect(week16.lines).toContain('Durée totale : 30 min, dont maison 30 min (2 séances chronométrées sur 2), −45 min par rapport à la semaine dernière');
+    expect(week16.lines).toContain('Écart de durée sur la salle seule : séances à la maison non chronométrées la semaine dernière.');
+    // Aucune séance à la maison non chronométrée ni dans l'une ni dans l'autre : durée totale comparée (0 contre 30).
     expect(report(23).lines).toContain('Durée totale : 0 min, −30 min par rapport à la semaine dernière');
+    expect(report(23).lines.some((l) => l.startsWith('Écart de durée'))).toBe(false);
     // Une seule séance chronométrée : singulier.
     const oneTimed = SESSIONS.map((s) => (s.id === 'm-9' ? s : s.id.startsWith('m-') ? { ...s, homeMinutes: undefined, homeLive: undefined } : s));
     expect(durationSummary(report(9, 'week', oneTimed).report)?.detail).toBe('dont salle 45 min · dont maison 14 min (1 séance chronométrée sur 5)');
-    // Séances à la maison, aucune chronométrée, sans séance à la salle, la période précédente chronométrée : la durée de la
-    // salle (0 min), comparée à la durée totale d'avant, sans « dont maison ».
+    // Séances à la maison, aucune chronométrée, sans séance à la salle, la période précédente chronométrée en partie : la
+    // durée de la salle (0 min), sans « dont maison », écart sur la salle seule (−1 h 27 en version 1.67.0).
     const untimed16 = SESSIONS.map((s) => (s.id === 'm-16' || s.id === 'm-18' ? { ...s, homeMinutes: undefined, homeLive: undefined } : s));
-    expect(report(16, 'week', untimed16).lines).toContain('Durée totale : 0 min, −1 h 27 par rapport à la semaine dernière');
+    expect(report(16, 'week', untimed16).lines).toContain('Durée totale : 0 min, −45 min par rapport à la semaine dernière');
+    expect(report(16, 'week', untimed16).lines).toContain('Écart de durée sur la salle seule : séances à la maison non chronométrées cette semaine et la semaine dernière.');
     // Ni la période ni la précédente n'ont de séance à la maison chronométrée : la durée de la salle seule, sans détail.
     expect(report(2).lines).toContain('Durée totale : 45 min, autant que la semaine dernière');
     expect(report(2).lines.some((l) => l.includes('maison 4') || l.startsWith('Écart de durée'))).toBe(false);
-    // Mois : novembre, comparé à octobre (aucune séance à la maison chronométrée) : écart sur la salle seule (90 contre 45).
+    // Mois : novembre (4 séances à la maison non chronométrées), comparé à octobre : écart sur la salle seule (90 contre 45).
     expect(report(9, 'month').lines).toContain('Durée totale : 2 h 42, dont salle 1 h 30 · dont maison 1 h 12 (5 séances chronométrées sur 9), +45 min par rapport au mois dernier');
-    expect(report(9, 'month').lines).toContain('Écart de durée sur la salle seule : aucune séance à la maison chronométrée le mois dernier.');
+    expect(report(9, 'month').lines).toContain('Écart de durée sur la salle seule : séances à la maison non chronométrées ce mois-ci.');
     // Durée de la salle : la même avec ou sans durées à la maison.
     const plain = SESSIONS.map((s) => ({ ...s, homeMinutes: undefined, homeLive: undefined }));
     for (const d of [2, 9, 16]) expect(report(d).report.totals.durationMs, String(d)).toBe(report(d, 'week', plain).report.totals.durationMs);
@@ -192,7 +197,7 @@ describe('Durée d’une séance à la maison (version 1.61.0)', () => {
     expect(
       report(9)
         .text.replace('1 h 27, dont salle 45 min · dont maison 42 min (3 séances chronométrées sur 5)', '45 min')
-        .replace('\n- Écart de durée sur la salle seule : aucune séance à la maison chronométrée la semaine dernière.', ''),
+        .replace('\n- Écart de durée sur la salle seule : séances à la maison non chronométrées cette semaine et la semaine dernière.', ''),
     ).toBe(report(9, 'week', plain).text);
   });
 
@@ -204,9 +209,9 @@ describe('Durée d’une séance à la maison (version 1.61.0)', () => {
     const week = [g(10, 60), g(12, 64), home(9, 14), home(11, 12), home(13), home(14, 16), home(15)];
     const withHome = report(9, 'week', [...before, ...week]);
     expect(withHome.lines[1]).toBe('Durée totale : 2 h 46, dont salle 2 h 04 · dont maison 42 min (3 séances chronométrées sur 5), +1 h 24 par rapport à la semaine dernière');
-    expect(withHome.lines[2]).toBe('Écart de durée sur la salle seule : aucune séance à la maison chronométrée la semaine dernière.');
+    expect(withHome.lines[2]).toBe('Écart de durée sur la salle seule : séances à la maison non chronométrées cette semaine et la semaine dernière.');
     expect(withHome.text).toContain(
-      '\n- Durée totale : 2 h 46, dont salle 2 h 04 · dont maison 42 min (3 séances chronométrées sur 5), +1 h 24 par rapport à la semaine dernière\n- Écart de durée sur la salle seule : aucune séance à la maison chronométrée la semaine dernière.\n- Cardio',
+      '\n- Durée totale : 2 h 46, dont salle 2 h 04 · dont maison 42 min (3 séances chronométrées sur 5), +1 h 24 par rapport à la semaine dernière\n- Écart de durée sur la salle seule : séances à la maison non chronométrées cette semaine et la semaine dernière.\n- Cardio',
     );
     expect(withHome.text).not.toMatch(/Durée en salle|Durée à la maison/);
     // Sans séance à la maison chronométrée : la durée totale est celle de la salle, sans « dont », sans ligne d'écart.
@@ -215,11 +220,18 @@ describe('Durée d’une séance à la maison (version 1.61.0)', () => {
     expect(gymOnly.lines[1]).toBe('Durée totale : 2 h 04, +1 h 24 par rapport à la semaine dernière');
     expect(gymOnly.lines[2]!.startsWith('Cardio')).toBe(true);
     expect(durationSummary(gymOnly.report)).toEqual({ value: '2 h 04', totalMinutes: 124, detail: '', unknown: '', diff: 84 });
-    // La semaine d'avant a des séances à la maison chronométrées (10 min) : comparée sur la durée totale (166 contre 50).
-    const timedBefore = [FIRST, g(3, 40), home(4, 10), home(6)];
-    const total = report(9, 'week', [...timedBefore, ...week]);
-    expect(total.lines[1]).toBe('Durée totale : 2 h 46, dont salle 2 h 04 · dont maison 42 min (3 séances chronométrées sur 5), +1 h 56 par rapport à la semaine dernière');
+    // Toutes les séances à la maison chronométrées, dans les deux semaines : comparée sur la durée totale (166 contre 50).
+    const timedBefore = [FIRST, g(3, 40), home(4, 10)];
+    const timedWeek = [g(10, 60), g(12, 64), home(9, 14), home(11, 12), home(14, 16)];
+    const total = report(9, 'week', [...timedBefore, ...timedWeek]);
+    expect(total.lines[1]).toBe('Durée totale : 2 h 46, dont salle 2 h 04 · dont maison 42 min (3 séances chronométrées sur 3), +1 h 56 par rapport à la semaine dernière');
     expect(total.lines.some((l) => l.startsWith('Écart de durée'))).toBe(false);
+    // La semaine d'avant, une seule séance à la maison non chronométrée : salle seule (+1 h 24), au singulier.
+    const partBefore = report(9, 'week', [FIRST, g(3, 40), home(4, 10), home(6), ...timedWeek]);
+    expect(partBefore.lines.slice(1, 3)).toEqual([
+      'Durée totale : 2 h 46, dont salle 2 h 04 · dont maison 42 min (3 séances chronométrées sur 3), +1 h 24 par rapport à la semaine dernière',
+      'Écart de durée sur la salle seule : séance à la maison non chronométrée la semaine dernière.',
+    ]);
     // Une séance à la salle sans heure (import) : signalée dans le détail, comptée pour 0.
     const imported: Session = { ...g(10, 60), id: 'imp', origin: 'import', startedAt: null, endedAt: null };
     const unknown = report(9, 'week', [...before, ...week.filter((s) => s.id !== 'g-10'), imported]);
@@ -242,6 +254,63 @@ describe('Durée d’une séance à la maison (version 1.61.0)', () => {
     expect(data.semaine.seances.find((s) => s.date === day(9))).toMatchObject({ debut: '08:00', duree_min: 14 });
     expect(data.recapitulatif.texte_du_bilan).toContain('- Durée totale : 2 h 46, dont salle 2 h 04 · dont maison 42 min (3 séances chronométrées sur 5), +1 h 24 par rapport à la semaine dernière');
     expect(coach([...before, ...untimed]).recapitulatif.duree_totale_min).toBe(124);
+  });
+
+  it('378. Fausse baisse de la durée totale (version 1.67.1) : une séance à la maison non chronométrée dans l’une des deux périodes, l’autre chronométrée : écart sur la salle seule, avec la ligne qui le dit, à l’écran, dans le mail et dans le texte du bilan de l’export coach', () => {
+    const g = (d: number, minutes: number): Session => ({ ...gym(d), endedAt: at(d, 18, minutes) });
+    // Semaine du 2 novembre : salle 40 min, maison 10 + 20 min, toutes chronométrées (1 h 10).
+    const before = [FIRST, g(3, 40), home(4, 10), home(6, 20)];
+    // Semaine du 9 : salle 40 min, maison 10 min chronométrées et une séance non chronométrée (faite, mais sans durée).
+    const week = [g(10, 40), home(9, 10), home(11)];
+    const r = report(9, 'week', [...before, ...week]);
+    // Sur la durée totale (version 1.67.0) : 50 contre 70, « −20 min », une fausse baisse ; sur la salle seule : autant.
+    expect(r.lines.slice(1, 3)).toEqual([
+      'Durée totale : 50 min, dont salle 40 min · dont maison 10 min (1 séance chronométrée sur 2), autant que la semaine dernière',
+      'Écart de durée sur la salle seule : séance à la maison non chronométrée cette semaine.',
+    ]);
+    expect(durationSummary(r.report)).toMatchObject({ totalMinutes: 50, diff: 0, gymOnly: true, untimed: { current: 1, previous: 0 } });
+    expect(r.text).toContain(
+      '\n- Durée totale : 50 min, dont salle 40 min · dont maison 10 min (1 séance chronométrée sur 2), autant que la semaine dernière\n- Écart de durée sur la salle seule : séance à la maison non chronométrée cette semaine.\n',
+    );
+    expect(r.text).not.toContain('−20 min');
+    // Deux séances non chronométrées, et la salle en hausse : « +15 min », au pluriel.
+    const two = report(9, 'week', [...before, g(10, 55), home(9, 10), home(11), home(12)]);
+    expect(two.lines[1]).toBe('Durée totale : 1 h 05, dont salle 55 min · dont maison 10 min (1 séance chronométrée sur 3), +15 min par rapport à la semaine dernière');
+    expect(two.lines[2]).toBe('Écart de durée sur la salle seule : séances à la maison non chronométrées cette semaine.');
+    // Le cas inverse, fausse hausse : la semaine d'avant a une séance non chronométrée.
+    const rise = report(9, 'week', [FIRST, g(3, 40), home(4, 10), home(6), g(10, 40), home(9, 10), home(11, 20)]);
+    expect(rise.lines.slice(1, 3)).toEqual([
+      'Durée totale : 1 h 10, dont salle 40 min · dont maison 30 min (2 séances chronométrées sur 2), autant que la semaine dernière',
+      'Écart de durée sur la salle seule : séance à la maison non chronométrée la semaine dernière.',
+    ]);
+    // Toutes chronométrées des deux côtés : durée totale comparée, sans ligne (70 contre 70).
+    const timed = report(9, 'week', [...before, g(10, 40), home(9, 10), home(11, 20)]);
+    expect(timed.lines[1]).toBe('Durée totale : 1 h 10, dont salle 40 min · dont maison 30 min (2 séances chronométrées sur 2), autant que la semaine dernière');
+    expect(timed.lines.some((l) => l.startsWith('Écart de durée'))).toBe(false);
+    // Aucune séance à la maison chronométrée, ni d'un côté ni de l'autre : la durée de la salle des deux côtés, sans ligne.
+    const none = report(9, 'week', [FIRST, g(3, 40), home(4), g(10, 50), home(11)]);
+    expect(none.lines[1]).toBe('Durée totale : 50 min, +10 min par rapport à la semaine dernière');
+    expect(none.lines.some((l) => l.startsWith('Écart de durée'))).toBe(false);
+    // Mois : « ce mois-ci » (novembre, une séance non chronométrée), « le mois dernier » (décembre, comparé à novembre).
+    expect(report(9, 'month', [...before, ...week]).lines).toContain('Écart de durée sur la salle seule : séance à la maison non chronométrée ce mois-ci.');
+    const december = (() => {
+      const dec: Session = { ...g(1, 30), id: 'g-dec', date: '2026-12-01', startedAt: new Date(2026, 11, 1, 18).getTime(), endedAt: new Date(2026, 11, 1, 18, 30).getTime() };
+      const input: ReportInput = {
+        sessions: [...before, ...week, dec], exercises: LIB, evaluations: rebuildProfile([...before, ...week, dec], SETTINGS).evaluations, settings: SETTINGS,
+        groups: DEFAULT_RECAP_SETTINGS.groups, weighIns: [], activities: [], now: new Date(2026, 11, 20).getTime(),
+      };
+      return reportSections(buildReport(periodContaining('month', new Date(2026, 11, 2).getTime()), input), name)[0]!.lines.map(lineText);
+    })();
+    expect(december).toContain('Écart de durée sur la salle seule : séance à la maison non chronométrée le mois dernier.');
+    // Export coach : la même ligne dans le texte du bilan, « duree_totale_min » inchangé (la durée connue).
+    const data = buildCoachExport({
+      sessions: [...before, ...week], exercises: LIB, settings: SETTINGS, recap: DEFAULT_RECAP_SETTINGS, activities: [], habits: [...DEFAULT_HABITS], machines: [...DEFAULT_CARDIO_MACHINES],
+      weighIns: [], heightCm: null, ignoredAlerts: {}, appVersion: '1.67.1', now: at(16, 9),
+    });
+    expect(data.recapitulatif.duree_totale_min).toBe(50);
+    expect(data.recapitulatif.texte_du_bilan).toContain('- Durée totale : 50 min, dont salle 40 min · dont maison 10 min (1 séance chronométrée sur 2), autant que la semaine dernière');
+    expect(data.recapitulatif.texte_du_bilan).toContain('- Écart de durée sur la salle seule : séance à la maison non chronométrée cette semaine.');
+    expect(data.regles.find((l) => l.startsWith('Salle et maison'))).toContain('sauf quand l’une des deux semaines a une séance à la maison non chronométrée');
   });
 
   it('357. Export coach : « debut » et « duree_min » pour une séance à la maison chronométrée en direct, « duree_min » seul pour une durée remplie après coup, rien sinon ; règle « Salle et maison »', () => {

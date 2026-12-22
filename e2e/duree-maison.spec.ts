@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Session } from '../src/domain/types';
-import { addExercise, doExercise, readSessions, reloadAfterWrites, writeSessions } from './helpers';
+import { addExercise, chooseGym, doExercise, readSessions, reloadAfterWrites, writeSessions } from './helpers';
 
 /** Démarre une séance libre à la maison à l'heure donnée. */
 async function startHome(page: Page, time: string) {
@@ -103,6 +103,7 @@ test.describe('Durée d’une séance à la maison (version 1.61.0)', () => {
     // Non-régression de la salle : 45 min, aucune durée à la maison, ni dans le volet ni en base.
     await page.clock.setFixedTime(new Date('2026-11-19T18:00:00'));
     await page.goto('./');
+    await chooseGym(page);
     await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     await doExercise(await addExercise(page, 'pec deck', 'Pec deck', '30'), 3, 'Bien');
     await page.clock.setFixedTime(new Date('2026-11-19T18:45:00'));
@@ -116,7 +117,7 @@ test.describe('Durée d’une séance à la maison (version 1.61.0)', () => {
     expect(gym.location).toBeUndefined();
   });
 
-  test('359. Bilan de la semaine : une seule tuile « Durée totale », « dont salle · dont maison » avec une séance à la maison chronométrée, écart sur la salle seule quand la semaine d’avant n’a rien de chronométré à la maison (version 1.67.0) ; texte du mail', async ({ page }) => {
+  test('359. Bilan de la semaine : une seule tuile « Durée totale », « dont salle · dont maison » avec une séance à la maison chronométrée, écart sur la salle seule quand l’une des deux semaines a une séance à la maison non chronométrée (versions 1.67.0 et 1.67.1) ; texte du mail', async ({ page }) => {
     const at = (d: number, h: number, min = 0) => new Date(2026, 10, d, h, min).getTime();
     const done = (id: string, d: number, h: number, minutes: number, extra: Partial<Session> = {}): Session => ({
       id, name: 'Séance', date: `2026-11-${String(d).padStart(2, '0')}`, origin: 'app', state: 'done', startedAt: at(d, h), endedAt: at(d, h, minutes),
@@ -136,15 +137,16 @@ test.describe('Durée d’une séance à la maison (version 1.61.0)', () => {
     await reloadAfterWrites(page);
     const tile = page.getByRole('region', { name: 'Séances' }).locator('[data-testid="report-tile"][data-label="Durée totale"]');
 
-    // Semaine du 9 : 1 h 27, dont salle 45 min et maison 42 min (3 sur 5) ; la semaine d'avant n'a rien de chronométré à
-    // la maison : écart sur la salle seule (45 contre 40), dit par une ligne discrète (version 1.67.0 : une seule tuile).
+    // Semaine du 9 : 1 h 27, dont salle 45 min et maison 42 min (3 sur 5) ; des séances à la maison non chronométrées
+    // cette semaine et la semaine d'avant : écart sur la salle seule (45 contre 40), dit par une ligne discrète (version
+    // 1.67.1 ; version 1.67.0 : une seule tuile).
     await page.goto('./#/bilan-periode/semaine/2026-11-09');
     await expect(tile).toHaveText(
-      /^Durée totale1\sh\s27dont\ssalle\s45\smin\s·\sdont\smaison\s42\smin\s\(3\sséances\schronométrées\ssur\s5\)▲ \+5\sminÉcart de durée sur la salle seule : aucune séance à la maison chronométrée la semaine dernière\.$/,
+      /^Durée totale1\sh\s27dont\ssalle\s45\smin\s·\sdont\smaison\s42\smin\s\(3\sséances\schronométrées\ssur\s5\)▲ \+5\sminÉcart de durée sur la salle seule : séances à la maison non chronométrées cette semaine et la semaine dernière\.$/,
     );
     await expect(page.getByRole('region', { name: 'Séances' }).locator('[data-label="Durée en salle"], [data-label="Durée à la maison"]')).toHaveCount(0);
     await expect(page.getByTestId('report-text')).toContainText(
-      '- Durée totale : 1 h 27, dont salle 45 min · dont maison 42 min (3 séances chronométrées sur 5), +5 min par rapport à la semaine dernière\n- Écart de durée sur la salle seule : aucune séance à la maison chronométrée la semaine dernière.\n',
+      '- Durée totale : 1 h 27, dont salle 45 min · dont maison 42 min (3 séances chronométrées sur 5), +5 min par rapport à la semaine dernière\n- Écart de durée sur la salle seule : séances à la maison non chronométrées cette semaine et la semaine dernière.\n',
     );
     for (const width of [412, 360, 320]) {
       await page.setViewportSize({ width, height: 900 });
@@ -159,10 +161,18 @@ test.describe('Durée d’une séance à la maison (version 1.61.0)', () => {
     }
     await page.setViewportSize({ width: 412, height: 915 });
 
-    // Semaine du 16 : la semaine du 9 a des séances à la maison chronométrées : durée totale comparée (30 contre 87).
+    // Semaine du 16 : la semaine du 9 a 2 séances à la maison non chronométrées : écart sur la salle seule (0 contre 45 ;
+    // −57 min sur la durée totale en version 1.67.0, une fausse baisse).
     await page.goto('./#/bilan-periode/semaine/2026-11-16');
-    await expect(tile).toHaveText(/^Durée totale30\smindont\smaison\s30\smin\s\(2\sséances\schronométrées\ssur\s2\)▼ −57\smin$/);
-    await expect(page.getByTestId('report-text')).toContainText('- Durée totale : 30 min, dont maison 30 min (2 séances chronométrées sur 2), −57 min par rapport à la semaine dernière\n- Cardio');
+    await expect(tile).toHaveText(
+      /^Durée totale30\smindont\smaison\s30\smin\s\(2\sséances\schronométrées\ssur\s2\)▼ −45\sminÉcart de durée sur la salle seule : séances à la maison non chronométrées la semaine dernière\.$/,
+    );
+    await expect(page.getByTestId('report-text')).toContainText(
+      '- Durée totale : 30 min, dont maison 30 min (2 séances chronométrées sur 2), −45 min par rapport à la semaine dernière\n- Écart de durée sur la salle seule : séances à la maison non chronométrées la semaine dernière.\n- Cardio',
+    );
+    // Semaine du 23 : rien de non chronométré ni d'un côté ni de l'autre : durée totale comparée (0 contre 30), sans ligne.
+    await page.goto('./#/bilan-periode/semaine/2026-11-23');
+    await expect(tile).toHaveText(/^Durée totale0\smin▼ −30\smin$/);
 
     // Semaine du 2 (première suivie) : aucune séance à la maison chronométrée : la durée de la salle seule, sans détail.
     await page.goto('./#/bilan-periode/semaine/2026-11-02');

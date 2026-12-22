@@ -420,10 +420,13 @@ const toMinutes = (ms: number) => Math.round(ms / 60_000);
  * Durée totale (version 1.67.0), une seule tuile et une seule ligne : la salle (séances à heures connues) plus les
  * séances à la maison chronométrées (version 1.61.0). Détail « dont salle 2 h 04 · dont maison 42 min (3 séances
  * chronométrées sur 5) » seulement avec une séance à la maison chronométrée dans la période ; sans, la durée totale est
- * celle de la salle. Comparée à la période précédente sur la durée totale, sauf quand la période a une séance à la maison
- * chronométrée et la précédente aucune (avant la version 1.61.0) : écart sur la salle seule (`gymOnly`), signalé, pour
- * ne pas afficher une fausse hausse. Rien quand ni la période ni la précédente n'ont de séance à la salle ni de séance
- * à la maison chronométrée. Avant la version 1.67.0 : « Durée en salle » et « Durée à la maison », à part.
+ * celle de la salle. Comparée à la période précédente sur la durée totale seulement si aucune des deux n'a de séance à la
+ * maison non chronométrée (version 1.67.1) ; sinon écart sur la salle seule (`gymOnly`), signalé, pour ne pas afficher
+ * une fausse hausse ou une fausse baisse (`untimed` : la période, la précédente, ou les deux), quand l'une des deux a
+ * une séance à la maison chronométrée (sans, la durée totale est celle de la salle des deux côtés). Version 1.67.0 : salle
+ * seule seulement quand la période avait une séance à la maison chronométrée et la précédente aucune. Rien quand ni la
+ * période ni la précédente n'ont de séance à la salle ni de séance à la maison chronométrée. Avant la version 1.67.0 :
+ * « Durée en salle » et « Durée à la maison », à part.
  */
 export interface DurationSummary {
   /** « 2 h 46 », « inconnue » (séances à la salle toutes sans heure, rien de chronométré à la maison). */
@@ -438,6 +441,8 @@ export interface DurationSummary {
   diff?: number;
   /** Écart calculé sur la salle seule : la période précédente n'a aucune séance à la maison chronométrée. */
   gymOnly?: true;
+  /** Séances à la maison non chronométrées, cause de l'écart sur la salle seule : nombre dans la période et la précédente. */
+  untimed?: { current: number; previous: number };
 }
 
 export function durationSummary(report: PeriodReport): DurationSummary | null {
@@ -465,9 +470,14 @@ export function durationSummary(report: PeriodReport): DurationSummary | null {
   const summary: DurationSummary = { value, totalMinutes, detail, unknown };
   if (!report.first) {
     const prevGymMinutes = toMinutes(previous.durationMs);
-    if (timed > 0 && before === 0) {
+    const untimedNow = (totals.homeCount ?? 0) - timed;
+    const untimedBefore = (previous.homeCount ?? 0) - before;
+    // Sans aucune séance à la maison chronométrée ni dans la période ni dans la précédente, la durée totale est celle de
+    // la salle des deux côtés : comparée telle quelle, sans ligne de plus (choix signalé à l'utilisateur).
+    if ((untimedNow > 0 || untimedBefore > 0) && (timed > 0 || before > 0)) {
       summary.diff = gymMinutes - prevGymMinutes;
       summary.gymOnly = true;
+      summary.untimed = { current: untimedNow, previous: untimedBefore };
     } else {
       summary.diff = totalMinutes - (prevGymMinutes + (before > 0 ? (previous.homeMinutes ?? 0) : 0));
     }
@@ -475,9 +485,18 @@ export function durationSummary(report: PeriodReport): DurationSummary | null {
   return summary;
 }
 
-/** Ligne discrète sous l'écart, quand il est calculé sur la salle seule (`gymOnly`). */
+/**
+ * Ligne discrète sous l'écart, quand il est calculé sur la salle seule (`gymOnly`, version 1.67.1) : « Écart de durée
+ * sur la salle seule : séances à la maison non chronométrées cette semaine. » (« la semaine dernière », « cette semaine
+ * et la semaine dernière » ; « ce mois-ci », « le mois dernier »).
+ */
 export function gymOnlyNote(report: PeriodReport): string {
-  return `Écart de durée sur la salle seule : aucune séance à la maison chronométrée ${comparedTo(report).same}.`;
+  const untimed = durationSummary(report)?.untimed ?? { current: 0, previous: 0 };
+  const now = report.period.kind === 'week' ? 'cette semaine' : 'ce mois-ci';
+  const before = comparedTo(report).same;
+  const when = untimed.current > 0 && untimed.previous > 0 ? `${now} et ${before}` : untimed.current > 0 ? now : before;
+  const one = untimed.current + untimed.previous === 1;
+  return `Écart de durée sur la salle seule : ${one ? 'séance à la maison non chronométrée' : 'séances à la maison non chronométrées'} ${when}.`;
 }
 
 /** « +1 », « −2 », ou null à égalité. */
@@ -505,7 +524,8 @@ export function reportSections(report: PeriodReport, variantName: (variantId: st
     [`${plural(totals.sessionCount, 'séance')}${atHome}, `, em(report.first ? firstFollowed : compare(signed(totals.sessionCount - previous.sessionCount, String)))],
   ];
   // Durée totale (version 1.67.0) : salle et maison chronométrée sur une seule ligne, comparée sur la durée totale (sur
-  // la salle seule quand la période précédente n'a aucune séance à la maison chronométrée, avec une ligne qui le dit).
+  // la salle seule quand l'une des deux périodes a une séance à la maison non chronométrée, version 1.67.1, avec une
+  // ligne qui le dit).
   const duration = durationSummary(report);
   if (duration) {
     const line: ReportLine = [`Durée totale : ${duration.value}${duration.detail ? `, ${duration.detail}` : duration.unknown ? ` (${duration.unknown})` : ''}`];

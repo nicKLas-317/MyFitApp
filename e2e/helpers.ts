@@ -94,9 +94,19 @@ export async function activeSession(page: Page): Promise<Session> {
   return active;
 }
 
+/**
+ * Choisit « Salle » sur l'accueil : avant 10 h, « Maison » est proposée d'office (version 1.67.1, §5.10) ; un test qui
+ * démarre une séance à la salle ne dépend ainsi ni de son horloge ni de l'heure de son lancement.
+ */
+export async function chooseGym(page: Page): Promise<void> {
+  await page.getByRole('group', { name: 'Lieu de la séance libre' }).getByRole('button', { name: 'Salle' }).click();
+}
+
+/** Démarre une séance libre à la salle depuis l'accueil. */
 export async function startSession(page: Page): Promise<void> {
   await page.goto('./');
-  await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+  await chooseGym(page);
+  await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
   await expect(page.getByTestId('chrono')).toBeVisible();
 }
 

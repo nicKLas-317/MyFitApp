@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { simulatedHistory } from '../src/analysis/__tests__/simulation';
-import { activeSession, exerciseCard, openScreen, openSettingsSection, reloadAfterWrites, writeSessions } from './helpers';
+import { activeSession, chooseGym, exerciseCard, openScreen, openSettingsSection, reloadAfterWrites, writeSessions } from './helpers';
 
 /** Données simulées (1er juin – 19 oct. 2026), du cardio sur la dernière séance, et une activité confirmée. */
 async function seed(page: Page): Promise<void> {
@@ -140,7 +140,8 @@ test.describe('Écrans au calme allégés (version 1.21.0)', () => {
 
     // Ajout pendant une séance : la puce « Serrée » ajoute cette variante, exercice-variante distinct.
     await page.goto('./');
-    await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+    await chooseGym(page);
+    await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     await page.getByRole('link', { name: 'Ajouter un exercice' }).click();
     await expect(page.locator('main h2').first()).toHaveText('Récents');
     await page.getByRole('group', { name: 'Filtrer par groupe musculaire' }).getByRole('button', { name: 'Tous' }).click();

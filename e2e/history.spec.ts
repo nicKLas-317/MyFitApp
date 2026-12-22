@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Session } from '../src/domain/types';
-import { activeSession, importedText, openScreen, readSessions, reloadAfterWrites, writeSessions } from './helpers';
+import { activeSession, chooseGym, importedText, openScreen, readSessions, reloadAfterWrites, writeSessions } from './helpers';
 
 function done(id: string, name: string, date: string, reps: number[], feeling: 'bien' | 'moyen' = 'bien', variantId = 'tirage-vertical'): Session {
   const t = Date.parse(`${date}T18:00:00`);
@@ -154,7 +154,8 @@ test.describe('Historique, analyse et Mon poids', () => {
       indexedDB.open('myfitapp-corps', 99).onsuccess = (e) => (e.target as IDBOpenDBRequest).result.close();
     });
     await page.goto('./');
-    await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+    await chooseGym(page);
+    await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     await page.getByRole('link', { name: 'Ajouter un exercice' }).click();
     await page.getByRole('searchbox', { name: 'Rechercher un exercice' }).fill('pec deck');
     await page.getByRole('button', { name: /^Pec deck/ }).first().click();

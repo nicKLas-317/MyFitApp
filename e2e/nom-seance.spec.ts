@@ -25,7 +25,7 @@ function past(id: string, day: number, performances: Performance[], extra: Parti
 
 test.describe('Nom de séance calculé (version 1.32.0)', () => {
   test('279. Historique, détail, en-tête et récapitulatif : « Salle · Jambes · Pectoraux · Triceps », « Maison · Pectoraux · Abdos », « Salle · Cardio » ; nom donné à la main gardé ; suit le lieu et le complément ; date toujours visible ; rien de réécrit en base', async ({ page }) => {
-    await page.clock.setFixedTime(new Date('2026-10-30T09:00:00'));
+    await page.clock.setFixedTime(new Date('2026-10-30T10:00:00'));
     await page.goto('./');
     const sessions = [
       past('salle', 19, [perf('pec-deck', 2), perf('chest-press', 2), perf('extension-triceps-poulie', 2), perf('presse-a-cuisses', 3), perf('leg-extension', 3)]),

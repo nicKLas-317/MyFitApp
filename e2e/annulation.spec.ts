@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { SessionPlan } from '../src/domain/types';
-import { addExercise, readSessions, reloadAfterWrites, validateSets } from './helpers';
+import { addExercise, chooseGym, readSessions, reloadAfterWrites, validateSets } from './helpers';
 
 const PLAN: SessionPlan = { id: 'plan-annulation', createdAt: 0, updatedAt: 0, items: [{ kind: 'exercise', variantId: 'pec-deck', startWeightKg: 30 }] };
 
@@ -36,6 +36,7 @@ test.describe('Annuler une séance en cours (version 1.27.0)', () => {
     await page.goto('./');
 
     // Séance démarrée par erreur, rien de saisi : « Non, continuer » garde la séance, « Oui » la supprime.
+    await chooseGym(page);
     await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     await expect(page.getByTestId('chrono')).toBeVisible();
     // Pas dans la barre du pouce.
@@ -58,6 +59,7 @@ test.describe('Annuler une séance en cours (version 1.27.0)', () => {
     await expect(page.getByRole('button', { name: 'Reprendre la séance' })).toHaveCount(0);
 
     // Avec saisie : 4 séries et 1 cardio perdus, rien dans l'historique, le récapitulatif ni les records.
+    await chooseGym(page);
     await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     const pec = await addExercise(page, 'pec deck', 'Pec deck', '30');
     await validateSets(pec, 3);
@@ -92,8 +94,11 @@ test.describe('Annuler une séance en cours (version 1.27.0)', () => {
     await expect(page.getByRole('button', { name: 'Démarrer la séance prévue' })).toBeVisible();
     expect(await readSessions(page)).toEqual([]);
 
-    // À la maison : même menu, même annulation.
-    await page.getByRole('group', { name: 'Lieu de la séance libre' }).getByRole('button', { name: 'Maison' }).click();
+    // À la maison : même menu, même annulation. Le lendemain à 8 h, « Maison » proposée d'office (version 1.67.1) : la
+    // séance libre à la maison en un appui.
+    await page.clock.setFixedTime(new Date('2026-10-28T08:00:00'));
+    await reloadAfterWrites(page);
+    await expect(page.getByRole('group', { name: 'Lieu de la séance libre' }).getByRole('button', { name: 'Maison' })).toHaveAttribute('aria-pressed', 'true');
     // Version 1.65.0 : la séance prévue (à la salle) n'est pas proposée à la maison ; « Démarrer » lance la séance libre.
     await page.getByRole('button', { name: 'Démarrer une séance à la maison' }).click();
     await expect(page.locator('.session-title .muted')).toHaveText(/^Maison\b/);
@@ -101,6 +106,9 @@ test.describe('Annuler une séance en cours (version 1.27.0)', () => {
     sheet = await askCancel(page);
     await expect(sheet.getByTestId('cancel-loss')).toHaveText('2 séries seront perdues.');
     await sheet.getByRole('button', { name: 'Oui, annuler la séance' }).click();
+    // Retour à l'accueil, toujours avant 10 h : « Maison » proposée, la séance prévue (à la salle) à un appui de « Salle ».
+    await expect(page.getByRole('button', { name: 'Démarrer une séance à la maison' })).toBeVisible();
+    await page.getByRole('group', { name: 'Lieu de la séance libre' }).getByRole('button', { name: 'Salle' }).click();
     await expect(page.getByRole('button', { name: 'Démarrer la séance prévue' })).toBeVisible();
     expect(await readSessions(page)).toEqual([]);
   });

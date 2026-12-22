@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { activeSession, addExercise, cardAction, doExercise, exerciseCard, finishSession, finishSheet, readSessions, reloadAfterWrites, startSession, validateSets, writeSessions } from './helpers';
+import { activeSession, addExercise, cardAction, chooseGym, doExercise, exerciseCard, finishSession, finishSheet, readSessions, reloadAfterWrites, startSession, validateSets, writeSessions } from './helpers';
 
 test.describe('Séance, persistance et chronomètre', () => {
   test('45 et 46. Le rechargement restaure la séance en cours et un chronomètre cohérent', async ({ page }) => {
@@ -281,7 +281,9 @@ test.describe('§16 Scénarios de progression (parcours réel)', () => {
     await page.getByRole('button', { name: 'Garder ce nom' }).click();
     await expect(page.getByRole('button', { name: 'Démarrer une séance' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+    await chooseGym(page);
+
+    await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     const card = await addExercise(page, 'leg extension', 'Leg extension');
     await expect(card.getByTestId('target')).toHaveText('3 × 8');
     await expect(card.getByLabel('Poids (kg)')).toHaveValue('40');
@@ -291,7 +293,9 @@ test.describe('§16 Scénarios de progression (parcours réel)', () => {
     await page.getByRole('button', { name: 'Garder ce nom' }).click();
     await expect(page.getByRole('button', { name: 'Démarrer une séance' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+    await chooseGym(page);
+
+    await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     const third = await addExercise(page, 'leg extension', 'Leg extension');
     await expect(third.getByTestId('target')).toHaveText('3 × 9');
     await expect(third.locator('[data-status]')).toHaveAttribute('data-status', 'vert');

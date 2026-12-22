@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { Session } from '../src/domain/types';
-import { readExercises, readSessions, reloadAfterWrites, waitForWrites, writeSessions } from './helpers';
+import { chooseGym, readExercises, readSessions, reloadAfterWrites, waitForWrites, writeSessions } from './helpers';
 
 const NOW = new Date('2026-11-16T10:00:00');
 
@@ -62,7 +62,8 @@ test.describe('Ordre de la liste d’ajout d’un exercice (version 1.49.0)', ()
 
     // Séance à la salle.
     await page.goto('./');
-    await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+    await chooseGym(page);
+    await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     await page.getByRole('link', { name: 'Ajouter un exercice' }).click();
     await expect(page.locator('.pick-tier')).toHaveText(['Favoris', 'Récents', 'Tous les exercices']);
     let t = await tiers(page);
@@ -177,7 +178,8 @@ test.describe('Proposition d’ajuster le nombre de séries (version 1.49.0)', (
 
     // Carte en séance : la même proposition tant qu'aucune série n'est faite ; « Oui ».
     await page.goto('./');
-    await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+    await chooseGym(page);
+    await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     await page.getByRole('link', { name: 'Ajouter un exercice' }).click();
     await page.getByRole('searchbox', { name: 'Rechercher un exercice' }).fill('crunch');
     await page.getByRole('button', { name: /^Crunch au sol/ }).click();

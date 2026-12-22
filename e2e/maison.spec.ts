@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addExercise, doExercise, finishSession, openScreen, readExercises, readSessions, reloadAfterWrites } from './helpers';
+import { addExercise, chooseGym, doExercise, finishSession, openScreen, readExercises, readSessions, reloadAfterWrites } from './helpers';
 
 test.describe('Salle et maison (version 1.26.0)', () => {
   test('258. Séance libre à la maison : chronomètre comme à la salle, suivi de la maison à part ; lieu changé dans le détail, les deux suivis recalculés', async ({ page }) => {
@@ -11,6 +11,7 @@ test.describe('Salle et maison (version 1.26.0)', () => {
     await expect(place.getByRole('button', { name: 'Maison' })).toHaveAttribute('aria-pressed', 'false');
 
     // Lundi, à la salle : curl biceps haltères à 12 kg.
+    await chooseGym(page);
     await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     await expect(page.getByTestId('chrono')).toBeVisible();
     await doExercise(await addExercise(page, 'curl biceps haltères', 'Curl biceps haltères', '12'), 3, 'Bien');

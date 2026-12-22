@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { Session } from '../src/domain/types';
-import { activeSession, addExercise, cardAction, doExercise, finishSheet, readSessions, reloadAfterWrites, tabBar, validateSets, writeSessions } from './helpers';
+import { activeSession, addExercise, cardAction, chooseGym, doExercise, finishSheet, readSessions, reloadAfterWrites, tabBar, validateSets, writeSessions } from './helpers';
 
 const ACCENT = 'rgb(91, 157, 255)';
 
@@ -31,7 +31,7 @@ async function expectScreen(page: Page, heading: string): Promise<void> {
 
 test.describe('Barre d’onglets, mode salle et bouton retour (§3.4, §5.8)', () => {
   test('227. Barre d’onglets fixe en bas : Séance, Historique, Progrès, Plus ; onglet actif visible ; contenu de chaque onglet', async ({ page }) => {
-    await page.clock.setFixedTime(new Date('2026-10-20T09:00:00'));
+    await page.clock.setFixedTime(new Date('2026-10-20T10:00:00'));
     await seed(page, [pecDeck(12), pecDeck(15)]);
     const bar = tabBar(page);
     await expect(bar.getByRole('link')).toHaveText(['Séance', 'Historique', /^Progrès/, 'Plus']);
@@ -93,7 +93,8 @@ test.describe('Barre d’onglets, mode salle et bouton retour (§3.4, §5.8)', (
 
   test('228. Mode salle : écran plein sans onglets, liste compacte, barre du pouce « + Exercice », « + Cardio », « Terminer » ; la flèche ramène à l’onglet Séance', async ({ page }) => {
     await seed(page, [pecDeck(12), pecDeck(15)]);
-    await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+    await chooseGym(page);
+    await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     await expect(page.getByTestId('chrono')).toBeVisible();
     await expect(tabBar(page)).toHaveCount(0);
     const bar = sessionBar(page);
@@ -179,7 +180,8 @@ test.describe('Barre d’onglets, mode salle et bouton retour (§3.4, §5.8)', (
     await expect(page.getByRole('heading', { name: 'MyFitApp' })).toBeVisible();
 
     // Séance : fiche ouverte depuis le menu « ⋯ », retour → la séance.
-    await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+    await chooseGym(page);
+    await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     const pec = await addExercise(page, 'pec deck', 'Pec deck');
     await cardAction(pec, 'Voir la fiche de l’exercice');
     await expect(page).toHaveURL(/#\/exercice\/pec-deck$/);
@@ -233,7 +235,7 @@ test.describe('Barre d’onglets, mode salle et bouton retour (§3.4, §5.8)', (
   for (const size of [null, { width: 360, height: 800 }]) {
     test(`230. Nombre d’appuis : aucune action de saisie n’en demande plus qu’avant, et sans défilement${size ? ' (360 × 800 px)' : ''}`, async ({ page }) => {
       if (size) await page.setViewportSize(size);
-      await page.clock.setFixedTime(new Date('2026-10-20T09:00:00'));
+      await page.clock.setFixedTime(new Date('2026-10-20T10:00:00'));
       await seed(page, [pecDeck(12), pecDeck(15)]);
       let taps = 0;
       /** Un appui : l'élément doit déjà être à l'écran (aucun défilement). */
@@ -329,7 +331,8 @@ test.describe('Barre d’onglets, mode salle et bouton retour (§3.4, §5.8)', (
       ).toBe(3);
       // Reprendre une séance : 1 (avant : 1).
       await page.goto('./');
-      await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+      await chooseGym(page);
+      await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
       await page.getByRole('link', { name: 'Accueil' }).click();
       expect(await count(() => tap(page.getByRole('button', { name: /^Reprendre la séance/ })))).toBe(1);
     });

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import depart from '../docs/exemples/depart-exemple.json' with { type: 'json' };
-import { addExercise, exerciseCard } from './helpers';
+import { addExercise, chooseGym, exerciseCard } from './helpers';
 
 const TRICEPS = 'rgb(140, 200, 255)';
 const PECTORAUX = 'rgb(62, 230, 238)';
@@ -88,7 +88,8 @@ test.describe('Dernière fois / Prochaine cible (§5.3.2)', () => {
 
     // Séance : le même bloc en haut de la carte, au-dessus du poids.
     await page.goto('./');
-    await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+    await chooseGym(page);
+    await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     const card = await addExercise(page, 'extension triceps haltère assis', 'Extension triceps haltère assis');
     const inCard = card.getByTestId('target-summary');
     await expect(inCard.getByTestId('last-time')).toHaveText(/14 kg \/ haltère · 8 · 8 · 8 · 12\/03$/);

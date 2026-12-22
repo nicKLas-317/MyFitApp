@@ -73,12 +73,23 @@ test.describe('Séance prévue à la maison (version 1.63.0)', () => {
     await reloadAfterWrites(page);
     await expect(page.getByRole('group', { name: 'Lieu de la séance prévue' }).getByRole('button', { name: 'Maison' })).toHaveAttribute('aria-pressed', 'true');
 
-    // Accueil : la carte et le bouton disent « à la maison » ; démarrage en un appui.
+    // Accueil le lendemain à 10 h 00 (version 1.67.1) : « Salle » proposée, donc une séance libre (la séance prévue est
+    // proposée pour son lieu, version 1.65.0) ; un appui sur « Maison » la propose.
+    const placeFree = page.getByRole('group', { name: 'Lieu de la séance libre' });
+    await page.clock.setFixedTime(new Date('2026-12-23T10:00:00'));
     await page.goto('./#/');
+    await reloadAfterWrites(page);
     await expect(page.getByRole('button', { name: /^Ma séance prévue à la maison/ })).toBeVisible();
-    // Version 1.65.0 : la séance prévue est proposée pour son lieu ; à la salle (par défaut), une séance libre.
+    await expect(placeFree.getByRole('button', { name: 'Salle' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('button', { name: 'Démarrer une séance', exact: true })).toBeVisible();
-    await page.getByRole('group', { name: 'Lieu de la séance libre' }).getByRole('button', { name: 'Maison' }).click();
+    await placeFree.getByRole('button', { name: 'Maison' }).click();
+    await expect(page.getByRole('button', { name: /^Démarrer la séance prévue/ })).toHaveText('Démarrer la séance prévueà la maison');
+    await placeFree.getByRole('button', { name: 'Salle' }).click();
+    await expect(page.getByRole('button', { name: 'Démarrer une séance', exact: true })).toBeVisible();
+    // À 9 h 59 : « Maison » proposée d'office, la séance prévue à la maison démarre en un appui.
+    await page.clock.setFixedTime(new Date('2026-12-23T09:59:00'));
+    await reloadAfterWrites(page);
+    await expect(placeFree.getByRole('button', { name: 'Maison' })).toHaveAttribute('aria-pressed', 'true');
     const start = page.getByRole('button', { name: /^Démarrer la séance prévue/ });
     await expect(start).toHaveText('Démarrer la séance prévueà la maison');
     await start.click();

@@ -89,7 +89,7 @@ const hint = (item: Locator) => item.locator('.next-hint');
 
 test.describe('Séance prévue (§5.9)', () => {
   test('244. Préparée, gardée après une séance libre, réalisée 3 jours plus tard et modifiée à la salle ; non faits signalés ; export et import', async ({ page }) => {
-    await seed(page, HISTORY, '2026-10-20T09:00:00');
+    await seed(page, HISTORY, '2026-10-20T10:00:00');
 
     // Accueil sans plan : « Démarrer une séance », et « Préparer ma prochaine séance » (bouton secondaire, version 1.40.0).
     await expect(main(page).getByRole('button', { name: 'Démarrer une séance' })).toBeVisible();
@@ -252,7 +252,7 @@ test.describe('Séance prévue (§5.9)', () => {
   });
 
   test('246. Plan enregistré par la version 1.23.1 : lu sans perte ni modification, cardio après la musculation, puis déplaçable ; export au nouveau format', async ({ page }) => {
-    await seed(page, HISTORY, '2026-10-20T09:00:00');
+    await seed(page, HISTORY, '2026-10-20T10:00:00');
     const tapis: CardioBlock = { id: 'cardio-telephone', machineId: 'tapis', machine: 'Tapis de marche', incline: 'neutre', minutes: 15 };
     // Format des versions 1.23.0 et 1.23.1 : deux listes, exercices puis cardio.
     const legacy = {
@@ -302,7 +302,7 @@ test.describe('Séance prévue (§5.9)', () => {
     test(`245. Appuis pour une séance de 5 exercices : sans plan, puis avec plan (aucun défilement)${size ? ' (360 × 800 px)' : ''}`, async ({ page }) => {
       if (size) await page.setViewportSize(size);
       const five = ['pec-deck', 'chest-press', 'leg-curl', 'leg-extension', 'curl-biceps-halteres'] as const;
-      await seed(page, [past(12, five.map((id) => [id, 20, 8] as [string, number, number]))], '2026-10-20T09:00:00');
+      await seed(page, [past(12, five.map((id) => [id, 20, 8] as [string, number, number]))], '2026-10-20T10:00:00');
       const names = ['Pec deck', 'Chest press', 'Leg curl', 'Leg extension', 'Curl biceps haltères'];
       let taps = 0;
       const tap = async (target: Locator) => {

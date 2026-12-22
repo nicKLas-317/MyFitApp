@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addExercise, doExercise, exerciseCard, finishSession, readSessions, reloadAfterWrites } from './helpers';
+import { addExercise, chooseGym, doExercise, exerciseCard, finishSession, readSessions, reloadAfterWrites } from './helpers';
 
 test.describe('Compléter une séance terminée le même jour (version 1.28.0)', () => {
   test('266. Bouton secondaire sur l’accueil, bouton principal dans le détail ; ce qui était fait reste fermé ; une seule séance, durée sans la pause', async ({ page }) => {
@@ -8,7 +8,8 @@ test.describe('Compléter une séance terminée le même jour (version 1.28.0)',
     await page.goto('./');
     const place = page.getByRole('group', { name: 'Lieu de la séance libre' });
     await expect(page.getByRole('button', { name: /^Compléter la séance/ })).toHaveCount(0);
-    await place.getByRole('button', { name: 'Maison' }).click();
+    // À 8 h, « Maison » est proposée d'office (version 1.67.1).
+    await expect(place.getByRole('button', { name: 'Maison' })).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: 'Démarrer une séance à la maison' }).click();
     await doExercise(await addExercise(page, 'développé incliné haltères', 'Développé incliné — Haltères', '10'), 3, 'Bien');
     await page.clock.setFixedTime(new Date('2026-10-27T08:30:00'));
@@ -27,7 +28,7 @@ test.describe('Compléter une séance terminée le même jour (version 1.28.0)',
     const prepare = page.getByRole('button', { name: 'Préparer ma prochaine séance' });
     expect((await link.boundingBox())!.y).toBeLessThan((await prepare.boundingBox())!.y);
     expect((await place.boundingBox())!.y).toBeLessThan((await link.boundingBox())!.y);
-    await expect(page.getByRole('button', { name: 'Démarrer une séance', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Démarrer une séance à la maison' })).toBeVisible();
 
     // Rouverte, à la maison : le développé est fermé (« déjà fait », ne s'ouvre pas) ; « Annuler les ajouts » sans ajout
     // rend la séance du matin telle quelle.
@@ -79,6 +80,7 @@ test.describe('Compléter une séance terminée le même jour (version 1.28.0)',
     // À la salle, 12 h – 12 h 30 ; complétée à 18 h depuis le détail (bouton principal), terminée à 18 h 15 : 45 min.
     await page.clock.setFixedTime(new Date('2026-10-27T12:00:00'));
     await reloadAfterWrites(page);
+    await chooseGym(page);
     await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     await doExercise(await addExercise(page, 'pec deck', 'Pec deck', '40'), 3, 'Bien');
     await page.clock.setFixedTime(new Date('2026-10-27T12:30:00'));

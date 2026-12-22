@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Session, SessionPlan } from '../src/domain/types';
-import { addExercise, doExercise, exerciseCard, finishSession, readSessions, reloadAfterWrites, validateSets, writeSessions } from './helpers';
+import { addExercise, chooseGym, doExercise, exerciseCard, finishSession, readSessions, reloadAfterWrites, validateSets, writeSessions } from './helpers';
 
 const PLAN: SessionPlan = { id: 'plan-lieu', createdAt: 0, updatedAt: 0, items: [{ kind: 'exercise', variantId: 'pec-deck', startWeightKg: 30 }] };
 
@@ -75,6 +75,7 @@ test.describe('Changer le lieu d’une séance en cours (version 1.30.0)', () =>
     // maison : confirmation (« Non » garde la salle), la série reste telle quelle.
     await page.clock.setFixedTime(new Date('2026-10-29T18:00:00'));
     await page.goto('./');
+    await chooseGym(page);
     await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     const curl = await addExercise(page, 'curl biceps haltères', 'Curl biceps haltères', '12');
     await expect(curl.getByTestId('next-target')).toHaveText('3 × 8 à 12 kg / haltère');

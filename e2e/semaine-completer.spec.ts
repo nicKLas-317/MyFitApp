@@ -161,6 +161,8 @@ test.describe('Séance pour compléter la semaine', () => {
     await expect(page.getByRole('list', { name: 'Exercices et cardio prévus' }).getByRole('listitem')).toHaveCount(6);
     expect(planItems(await readPlan(page))).toEqual(SUGGESTED);
     await page.goto('./');
+    // Jeudi 9 h : « Maison » proposée d'office (version 1.67.1) ; la séance prévue (à la salle) est proposée à la salle.
+    await page.getByRole('group', { name: 'Lieu de la séance libre' }).getByRole('button', { name: 'Salle' }).click();
     await expect(page.getByRole('button', { name: 'Démarrer la séance prévue' })).toBeVisible();
     await expect(line(page)).toHaveCount(0);
 
@@ -205,6 +207,7 @@ test.describe('Séance pour compléter la semaine', () => {
     expect(done.cardio).toMatchObject([{ machine: 'Tapis de marche', minutes: 10 }]);
     expect((await readPlan(page))?.id).toBe('mon-plan');
     await page.getByRole('button', { name: 'Retour à l’accueil' }).click();
+    await page.getByRole('group', { name: 'Lieu de la séance libre' }).getByRole('button', { name: 'Salle' }).click();
     // Recalculée après la séance (pour demain, toujours « D’ici dimanche ») : les jambes, travaillées aujourd'hui, sont
     // écartées ; un exercice pour chaque autre groupe, un 2ᵉ tirage pour le dos : 6 exercices.
     await expect(page.getByRole('button', { name: 'Démarrer la séance prévue' })).toBeVisible();

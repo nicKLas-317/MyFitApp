@@ -9,6 +9,7 @@ import { doneCount } from '../../plan/program';
 import { activitiesYesterday, programPending, programQueue, proposedEntry, type QueueEntry } from '../../plan/programQueue';
 import type { SessionPlan } from '../../domain/types';
 import { formatDuration } from '../../session/format';
+import { defaultHome } from '../../session/defaultPlace';
 import { backupReminderDelay, needsBackupReminder } from '../../transfer/backupReminder';
 import { useBody } from '../../body/store';
 import { downloadBackup } from '../download';
@@ -26,8 +27,9 @@ export function Home() {
   const unprotected = persist === 'denied' || persist === 'unsupported';
   const remind = needsBackupReminder(sessions, lastExportAt, now, backupReminderDelay(persist));
   const body = useBody();
-  // Lieu de la séance libre (version 1.26.0) : toujours la salle par défaut, jamais mémorisé.
-  const [home, setHomeState] = useState(false);
+  // Lieu proposé (version 1.67.1) : la maison avant 10 h, la salle ensuite, à l'ouverture de l'accueil, jamais mémorisé
+  // (version 1.26.0 à 1.67.0 : toujours la salle).
+  const [home, setHomeState] = useState(() => defaultHome(Date.now()));
   // Autre séance choisie dans les puces (version 1.65.0) : jamais mémorisée, oubliée en changeant de lieu.
   const [picked, setPicked] = useState<string | null>(null);
   const setHome = (next: boolean) => {
@@ -62,7 +64,7 @@ export function Home() {
     </button>
   );
 
-  /** Choix du lieu, sous le bouton de la séance libre : Salle (par défaut) ou Maison. */
+  /** Choix du lieu, sous le bouton de la séance libre : Maison avant 10 h, Salle ensuite (version 1.67.1). */
   const placeChoice = (
     <div className="place-choice" role="group" aria-label="Lieu de la séance libre">
       {(['Salle', 'Maison'] as const).map((label) => (

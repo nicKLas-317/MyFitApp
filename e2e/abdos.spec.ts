@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addExercise, exerciseCard, finishSession, openSettingsSection, readSessions } from './helpers';
+import { addExercise, chooseGym, exerciseCard, finishSession, openSettingsSection, readSessions } from './helpers';
 
 test.describe('Abdos au poids du corps (§4.0, version 1.24.0)', () => {
   test('251. Crunch au sol : sans charge ni poids de départ, +1 rép. après deux vertes ; fiche, historique, récapitulatif avec les abdos ; jamais « 0 kg »', async ({ page }) => {
@@ -13,7 +13,8 @@ test.describe('Abdos au poids du corps (§4.0, version 1.24.0)', () => {
 
     // Première fois : « crunch » seul trouve le crunch au sol en tête ; aucun poids de départ demandé.
     await page.goto('./');
-    await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+    await chooseGym(page);
+    await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     await page.getByRole('link', { name: 'Ajouter un exercice' }).click();
     await page.getByRole('searchbox', { name: 'Rechercher un exercice' }).fill('crunch');
     await expect(page.locator('.pick-list button, .results button').first()).toContainText('Crunch au sol');
@@ -34,7 +35,8 @@ test.describe('Abdos au poids du corps (§4.0, version 1.24.0)', () => {
     // Le lendemain : dernière fois sans charge, même cible ; deuxième verte → 3 × 11.
     await page.clock.setFixedTime(new Date('2026-10-28T18:00:00'));
     await page.goto('./');
-    await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+    await chooseGym(page);
+    await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     const again = await addExercise(page, 'crunch au sol', 'Crunch au sol');
     await expect(again.getByTestId('last-time')).toContainText('Dernière fois10 · 10 · 10 · 27/10');
     await expect(again.getByTestId('next-target')).toHaveText('3 × 10');
@@ -76,7 +78,8 @@ test.describe('Abdos au poids du corps (§4.0, version 1.24.0)', () => {
 
     // À 360 px, la carte tient dans l'écran.
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+    await chooseGym(page);
+    await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     await addExercise(page, 'heel touches', 'Crunch oblique touche talons');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   });

@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { addExercise, finishSession, readSessions } from './helpers';
+import { addExercise, chooseGym, finishSession, readSessions } from './helpers';
 
 test.describe('Pompes au poids du corps (§4.0, version 1.27.0)', () => {
   test('262. Pompes classiques : 2 séries par défaut, sans charge, +1 rép. après deux vertes ; sur les genoux à part ; à la maison, pectoraux « 4 séries »', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-10-26T18:00:00'));
     await page.goto('./');
+    await chooseGym(page);
     await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     // « pompes » : les deux variantes, classiques d'abord ; aucun poids de départ demandé.
     const classic = await addExercise(page, 'pompes', 'Pompes — Classiques');

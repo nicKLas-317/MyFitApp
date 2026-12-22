@@ -204,6 +204,8 @@ test.describe('Fiche depuis la séance prévue (version 1.48.0)', () => {
     // À la salle : la carte de l'exercice garde son accès par le menu « ⋯ », sans autre lien vers la fiche.
     await page.getByRole('button', { name: 'Non' }).click();
     await page.locator('.tab-bar a[href="#/"]').click();
+    // Jeudi 9 h : « Maison » proposée d'office (version 1.67.1) ; la séance prévue est à la salle.
+    await page.getByRole('group', { name: 'Lieu de la séance libre' }).getByRole('button', { name: 'Salle' }).click();
     await page.getByRole('button', { name: 'Démarrer la séance prévue' }).click();
     await expect(page).toHaveURL(/#\/seance$/);
     await expect(page.locator('a.sheet-link, a.plan-summary-link')).toHaveCount(0);

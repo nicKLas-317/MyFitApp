@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Session } from '../src/domain/types';
-import { readExercises, reloadAfterWrites, waitForWrites, writeSessions } from './helpers';
+import { chooseGym, readExercises, reloadAfterWrites, waitForWrites, writeSessions } from './helpers';
 
 // Lundi 16 novembre 2026 : 4 dernières semaines terminées, du 19 octobre au 15 novembre.
 const NOW = new Date('2026-11-16T10:00:00');
@@ -89,7 +89,9 @@ test.describe('Liste d’ajout par sous-groupe (version 1.58.0)', () => {
     await dipsInPecs(page);
     await reloadAfterWrites(page);
 
-    await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+    await chooseGym(page);
+
+    await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     await page.getByRole('link', { name: 'Ajouter un exercice' }).click();
     // Sans filtre : l'ordre d'avant (pas de favori ici : « Récents », puis « Tous les exercices »).
     await expect(page.locator('.pick-tier')).toHaveText(['Récents', 'Tous les exercices']);

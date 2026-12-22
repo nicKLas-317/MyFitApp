@@ -9,11 +9,14 @@ async function startAt7(page: Page, lieu: Lieu, day: number): Promise<void> {
   const d = `2026-11-${String(day).padStart(2, '0')}`;
   await page.clock.setFixedTime(new Date(`${d}T07:00:00`));
   await page.goto('./');
+  // À 7 h, « Maison » est proposée d'office (version 1.67.1) : « Salle » se choisit.
+  const place = page.getByRole('group', { name: 'Lieu de la séance libre' });
+  await expect(place.getByRole('button', { name: 'Maison' })).toHaveAttribute('aria-pressed', 'true');
   if (lieu === 'maison') {
-    await page.getByRole('group', { name: 'Lieu de la séance libre' }).getByRole('button', { name: 'Maison' }).click();
     await page.getByRole('button', { name: 'Démarrer une séance à la maison' }).click();
   } else {
-    await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+    await place.getByRole('button', { name: 'Salle' }).click();
+    await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
   }
   await expect(page.getByTestId('chrono')).toHaveText('00:00');
   // Pec deck : poids de départ la première fois seulement.

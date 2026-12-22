@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { activeSession, addExercise, validateSets, openScreen, openIllustration } from './helpers';
+import { activeSession, addExercise, chooseGym, openIllustration, openScreen, validateSets } from './helpers';
 
 test.describe('Application installable et hors ligne (§2, §16.13, §17, §21)', () => {
   test('manifeste et icônes compatibles avec GitHub Pages (/MyFitApp/)', async ({ page, request }) => {
@@ -58,7 +58,8 @@ test.describe('Application installable et hors ligne (§2, §16.13, §17, §21)'
     await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
 
     await page.goto('./');
-    await page.getByRole('button', { name: 'Démarrer une séance' }).click();
+    await chooseGym(page);
+    await page.getByRole('button', { name: 'Démarrer une séance', exact: true }).click();
     const card = await addExercise(page, 'leg curl', 'Leg curl', '40');
     await validateSets(card, 1);
     await expect.poll(async () => (await activeSession(page)).performances[0]?.reps).toEqual([8]);
