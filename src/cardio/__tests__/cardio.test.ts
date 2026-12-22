@@ -9,7 +9,10 @@ import { addExercise, finishSession, missingFeelings, recordSet, setFeeling, sta
 import { openAppDb, Repository } from '../../storage/db';
 import { buildBackup, parseJsonImport, SCHEMA_VERSION } from '../../transfer/backup';
 import { planImport } from '../../transfer/importPlan';
-import { draftFromNotes, draftProblems, finalizeDrafts, hasBlockingProblems, setDraftDate, updateDraftCardio } from '../../transfer/draft';
+import { draftFromNotes, setDraftDate } from '../../transfer/draft';
+import { draftProblems, hasBlockingProblems } from '../../transfer/draftProblems';
+import { finalizeDrafts } from '../../transfer/draftFinalize';
+import { updateDraftCardio } from '../../transfer/draftCardio';
 import { parseNotes } from '../../transfer/notes';
 import { NOTES_11_3, withExampleChoices } from '../../transfer/__tests__/fixtures';
 import {

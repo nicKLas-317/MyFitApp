@@ -6,7 +6,9 @@ import { buildEngineSettings } from '../../library/catalog';
 import { SEED_EXERCISES } from '../../library/seed';
 import { openAppDb, Repository } from '../../storage/db';
 import { buildBackup, parseJsonImport } from '../backup';
-import { draftFromNotes, draftProblems, finalizeDrafts, hasBlockingProblems, setDraftDate, updateDraftExercise } from '../draft';
+import { draftFromNotes, setDraftDate, updateDraftExercise } from '../draft';
+import { draftProblems, hasBlockingProblems } from '../draftProblems';
+import { finalizeDrafts } from '../draftFinalize';
 import { fixPlusEqualFeelings } from '../feelings';
 import { parseNotes } from '../notes';
 

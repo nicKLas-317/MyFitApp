@@ -10,7 +10,9 @@ import { openAppDb, Repository } from '../../storage/db';
 import { buildBackup, parseJsonImport } from '../backup';
 import { BACKUP_REMINDER_MS, needsBackupReminder } from '../backupReminder';
 import { planImport } from '../importPlan';
-import { draftFromNotes, draftProblems, finalizeDrafts, hasBlockingProblems, previewEvaluations, setDraftDate } from '../draft';
+import { draftFromNotes, setDraftDate } from '../draft';
+import { draftProblems, hasBlockingProblems } from '../draftProblems';
+import { finalizeDrafts, previewEvaluations } from '../draftFinalize';
 import { NOTES_11_3, withExampleChoices } from './fixtures';
 
 const TODAY = '2026-10-15';

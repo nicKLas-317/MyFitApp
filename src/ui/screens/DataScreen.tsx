@@ -3,14 +3,10 @@ import { useApp } from '../../app/store';
 import { formatDay, localDate, plural } from '../../session/format';
 import { parseJsonImport, type Backup } from '../../transfer/backup';
 import { planImport } from '../../transfer/importPlan';
-import {
-  draftFromNotes,
-  draftProblems,
-  finalizeDrafts,
-  hasBlockingProblems,
-  previewEvaluations,
-  type DraftSession,
-} from '../../transfer/draft';
+import { draftFromNotes } from '../../transfer/draft';
+import { draftProblems, hasBlockingProblems } from '../../transfer/draftProblems';
+import { finalizeDrafts, previewEvaluations } from '../../transfer/draftFinalize';
+import type { DraftSession } from '../../transfer/draftTypes';
 import { EMPTY_BODY, planBodyImport } from '../../body/model';
 import { sanitizeRecapSettings } from '../../analysis/weekly';
 import { sanitizeReportSettings } from '../../analysis/reportSettings';

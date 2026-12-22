@@ -6,7 +6,9 @@ import type { CardioMachine, Exercise, Feeling, Incline, MuscleGroup } from '../
 import { INCLINES } from '../cardio/model';
 import { MUSCLE_GROUP_LABELS } from '../library/seed';
 import { importedSessionName, isIsoDate } from '../session/format';
-import { draftCardio, draftExercise, type DraftExerciseInput, type DraftIssue, type DraftSession } from './draft';
+import { draftCardio } from './draftCardio';
+import { draftExercise } from './draftMatch';
+import type { DraftExerciseInput, DraftIssue, DraftSession } from './draftTypes';
 import { isFeeling, readFeelingSymbol } from './feelings';
 import { detectDate } from './notes';
 import { newId } from '../session/ops';

@@ -4,6 +4,10 @@ Ce qui a changé à chaque version de MyFitApp, de la plus récente à la plus a
 
 Les commits sans changement de numéro (documentation, tests, workflow) sont rangés sous la version en cours à ce moment-là.
 
+## 1.62.3 — 22 déc. 2026
+
+- Découpage de `src/transfer/draft.ts` sans changement de comportement (règle des gros fichiers, §0), préalable au programme de la semaine (versions 1.63.0 à 1.66.0), dont l'aperçu réutilisera le choix de la variante et les synonymes appris : types du brouillon (`draftTypes.ts`), cardio (`draftCardio.ts`), rapprochement d'un exercice et de sa variante (`draftMatch.ts`, `chooseVariant` et `resolveMatch` désormais exportés), synonymes appris (`synonyms.ts`, `learnSynonym` et `libraryNames` exportés), finalisation, doublons et aperçu des statuts (`draftFinalize.ts`), contrôles (`draftProblems.ts`) ; `draft.ts` garde le brouillon depuis des notes. Seuls les chemins d'import changent ailleurs ; la liste des gros fichiers est vide
+
 ## 1.62.2 — 22 déc. 2026
 
 Séance prévue : le cardio prévu se retire pendant la séance.

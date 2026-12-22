@@ -22,7 +22,7 @@ import type { ActivityRecord } from '../activities/model';
 import type { SessionPlan, Session } from '../domain/types';
 import { migratePlan } from '../plan/model';
 import { localDate } from '../session/format';
-import type { DraftSession } from './draft';
+import type { DraftSession } from './draftTypes';
 import { fixPlusEqualFeelings } from './feelings';
 import { APP_ID, FIRST_NATIVE_VERSION, SCHEMA_VERSION, type Backup } from './backupFormat';
 import { validateBackup } from './backupValidate';

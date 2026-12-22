@@ -3,16 +3,10 @@ import type { Exercise, Session } from '../../domain/types';
 import { EMPTY_PROFILE, rebuildProfile } from '../../engine';
 import { buildEngineSettings } from '../../library/catalog';
 import { SEED_EXERCISES } from '../../library/seed';
-import {
-  draftFromNotes,
-  draftProblems,
-  finalizeDrafts,
-  hasBlockingProblems,
-  previewEvaluations,
-  setDraftDate,
-  updateDraftExercise,
-  type DraftSession,
-} from '../draft';
+import { draftFromNotes, setDraftDate, updateDraftExercise } from '../draft';
+import { draftProblems, hasBlockingProblems } from '../draftProblems';
+import { finalizeDrafts, previewEvaluations } from '../draftFinalize';
+import type { DraftSession } from '../draftTypes';
 import { matchExercise } from '../match';
 import { NOTES_11_3, withExampleChoices } from './fixtures';
 

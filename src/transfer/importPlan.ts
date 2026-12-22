@@ -5,7 +5,7 @@
 import type { Exercise, Session, Variant } from '../domain/types';
 import { SEED_EXERCISES, sameGroups, sameNaming, seedNamings, seedSecondaryGroups } from '../library/seed';
 import { normalizeName } from '../library/text';
-import { findDuplicates } from './draft';
+import { findDuplicates } from './draftFinalize';
 import type { Backup } from './backupFormat';
 import { isObj } from './jsonGuards';
 

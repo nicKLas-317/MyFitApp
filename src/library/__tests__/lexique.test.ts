@@ -13,7 +13,8 @@ import { searchExercises } from './helpers';
 import { canonicalName, nameKey } from '../text';
 import lexique from '../lexique.json';
 import { matchExercise } from '../../transfer/match';
-import { draftFromNotes, draftProblems, setDraftDate, updateDraftExercise } from '../../transfer/draft';
+import { draftFromNotes, setDraftDate, updateDraftExercise } from '../../transfer/draft';
+import { draftProblems } from '../../transfer/draftProblems';
 
 const LIB: Exercise[] = [...SEED_EXERCISES];
 const INDEX = buildSearchIndex(LIB);

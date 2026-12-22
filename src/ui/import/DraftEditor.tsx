@@ -5,16 +5,10 @@ import type { Evaluation } from '../../engine';
 import { displayName, indexVariants } from '../../library/catalog';
 import { MUSCLE_GROUP_LABELS } from '../../library/seed';
 import { parseWeight } from '../../session/ops';
-import {
-  setDraftDate,
-  updateDraftCardio,
-  updateDraftExercise,
-  type DraftCardio,
-  type DraftExercise,
-  type DraftProblem,
-  type DraftSession,
-  type ExerciseChoice,
-} from '../../transfer/draft';
+import { setDraftDate, updateDraftExercise } from '../../transfer/draft';
+import { updateDraftCardio } from '../../transfer/draftCardio';
+import type { DraftCardio, DraftExercise, DraftSession, ExerciseChoice } from '../../transfer/draftTypes';
+import type { DraftProblem } from '../../transfer/draftProblems';
 import { FEELING_LABELS } from '../labels';
 import { StatusBadge } from '../StatusBadge';
 import { MUSCLE_GROUPS } from '../../domain/muscleGroups';

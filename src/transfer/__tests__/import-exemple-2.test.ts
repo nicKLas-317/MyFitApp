@@ -3,7 +3,10 @@ import jsonExemple2 from '../../../docs/exemples/seance-exemple-2.json?raw';
 import { EMPTY_PROFILE } from '../../engine';
 import { SEED_EXERCISES } from '../../library/seed';
 import { parseJsonImport } from '../backup';
-import { draftFromNotes, draftProblems, finalizeDrafts, hasBlockingProblems, updateDraftExercise, type DraftSession } from '../draft';
+import { draftFromNotes, updateDraftExercise } from '../draft';
+import { draftProblems, hasBlockingProblems } from '../draftProblems';
+import { finalizeDrafts } from '../draftFinalize';
+import type { DraftSession } from '../draftTypes';
 import { parseNotes } from '../notes';
 import { NOTES_EXEMPLE_2 } from './fixtures';
 
