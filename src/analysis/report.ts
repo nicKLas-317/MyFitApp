@@ -413,21 +413,71 @@ export function comparedTo(report: PeriodReport): { with: string; same: string }
   return report.period.kind === 'week' ? { with: 'à la semaine dernière', same: 'la semaine dernière' } : { with: 'au mois dernier', same: 'le mois dernier' };
 }
 
+/** Durée en minutes entières, arrondie comme à l'affichage. */
+const toMinutes = (ms: number) => Math.round(ms / 60_000);
+
 /**
- * Durée à la maison (version 1.61.0), à part de la durée en salle : seulement si la période ou la période comparée a une
- * séance à la maison chronométrée (les bilans d'avant ne changent pas). « 42 min », « 3 séances chronométrées sur 5 » ;
- * écart en minutes seulement quand la période comparée en a une, comme la durée en salle ensuite (une séance sans durée
- * compte pour 0).
+ * Durée totale (version 1.67.0), une seule tuile et une seule ligne : la salle (séances à heures connues) plus les
+ * séances à la maison chronométrées (version 1.61.0). Détail « dont salle 2 h 04 · dont maison 42 min (3 séances
+ * chronométrées sur 5) » seulement avec une séance à la maison chronométrée dans la période ; sans, la durée totale est
+ * celle de la salle. Comparée à la période précédente sur la durée totale, sauf quand la période a une séance à la maison
+ * chronométrée et la précédente aucune (avant la version 1.61.0) : écart sur la salle seule (`gymOnly`), signalé, pour
+ * ne pas afficher une fausse hausse. Rien quand ni la période ni la précédente n'ont de séance à la salle ni de séance
+ * à la maison chronométrée. Avant la version 1.67.0 : « Durée en salle » et « Durée à la maison », à part.
  */
-export function homeDuration(report: PeriodReport): { value: string; count: string; diff?: number } | null {
+export interface DurationSummary {
+  /** « 2 h 46 », « inconnue » (séances à la salle toutes sans heure, rien de chronométré à la maison). */
+  value: string;
+  /** Minutes de la durée totale (séances sans durée comptées pour 0). */
+  totalMinutes: number;
+  /** Détail « dont salle … · dont maison … », vide sans séance à la maison chronométrée dans la période. */
+  detail: string;
+  /** « 1 séance sans durée » (séances à la salle sans heure), vide sinon ; repris dans `detail` quand il y en a un. */
+  unknown: string;
+  /** Écart en minutes avec la période précédente (absent pour une première période suivie). */
+  diff?: number;
+  /** Écart calculé sur la salle seule : la période précédente n'a aucune séance à la maison chronométrée. */
+  gymOnly?: true;
+}
+
+export function durationSummary(report: PeriodReport): DurationSummary | null {
   const { totals, previous } = report;
+  const gym = totals.sessionCount - (totals.homeCount ?? 0);
+  const prevGym = previous.sessionCount - (previous.homeCount ?? 0);
   const timed = totals.homeTimed ?? 0;
   const before = previous.homeTimed ?? 0;
-  if (timed === 0 && before === 0) return null;
-  const homeCount = totals.homeCount ?? 0;
-  const value = timed > 0 || homeCount === 0 ? formatDurationLong((totals.homeMinutes ?? 0) * 60_000) : 'inconnue';
-  const count = homeCount > 0 ? `${timed} ${timed > 1 ? 'séances chronométrées' : 'séance chronométrée'} sur ${homeCount}` : '';
-  return { value, count, ...(!report.first && before > 0 ? { diff: (totals.homeMinutes ?? 0) - (previous.homeMinutes ?? 0) } : {}) };
+  if (gym === 0 && prevGym === 0 && timed === 0 && before === 0) return null;
+  const known = gym - totals.unknownDuration;
+  const gymMinutes = toMinutes(totals.durationMs);
+  const homeMinutes = timed > 0 ? (totals.homeMinutes ?? 0) : 0;
+  const totalMinutes = gymMinutes + homeMinutes;
+  const fmt = (minutes: number) => formatDurationLong(minutes * 60_000);
+  const unknown = totals.unknownDuration > 0 ? plural(totals.unknownDuration, 'séance sans durée', 'séances sans durée') : '';
+  // Sans séance à la maison chronométrée, la durée de la salle (« inconnue » si ses séances sont toutes sans heure).
+  const value = gym > 0 && known === 0 && timed === 0 ? 'inconnue' : fmt(totalMinutes);
+  let detail = '';
+  if (timed > 0) {
+    const parts: string[] = [];
+    if (gym > 0) parts.push(`dont salle ${known > 0 ? fmt(gymMinutes) : 'inconnue'}${unknown ? ` (${unknown})` : ''}`);
+    parts.push(`dont maison ${fmt(homeMinutes)} (${timed} ${timed > 1 ? 'séances chronométrées' : 'séance chronométrée'} sur ${totals.homeCount ?? 0})`);
+    detail = parts.join(' · ');
+  }
+  const summary: DurationSummary = { value, totalMinutes, detail, unknown };
+  if (!report.first) {
+    const prevGymMinutes = toMinutes(previous.durationMs);
+    if (timed > 0 && before === 0) {
+      summary.diff = gymMinutes - prevGymMinutes;
+      summary.gymOnly = true;
+    } else {
+      summary.diff = totalMinutes - (prevGymMinutes + (before > 0 ? (previous.homeMinutes ?? 0) : 0));
+    }
+  }
+  return summary;
+}
+
+/** Ligne discrète sous l'écart, quand il est calculé sur la salle seule (`gymOnly`). */
+export function gymOnlyNote(report: PeriodReport): string {
+  return `Écart de durée sur la salle seule : aucune séance à la maison chronométrée ${comparedTo(report).same}.`;
 }
 
 /** « +1 », « −2 », ou null à égalité. */
@@ -454,26 +504,14 @@ export function reportSections(report: PeriodReport, variantName: (variantId: st
   const sessionsLines: ReportLine[] = [
     [`${plural(totals.sessionCount, 'séance')}${atHome}, `, em(report.first ? firstFollowed : compare(signed(totals.sessionCount - previous.sessionCount, String)))],
   ];
-  // Durée en salle : séances à la salle seulement (la durée à la maison n'a pas d'importance).
-  const gym = totals.sessionCount - (totals.homeCount ?? 0);
-  if (gym > 0 || previous.sessionCount - (previous.homeCount ?? 0) > 0) {
-    // Séances à heures connues seulement ; une séance importée sans heure est signalée, jamais affichée « 0 min ».
-    const known = gym - totals.unknownDuration;
-    const unknown = totals.unknownDuration > 0 ? ` (${plural(totals.unknownDuration, 'séance sans durée', 'séances sans durée')})` : '';
-    const line: ReportLine = [`Durée en salle : ${known > 0 || gym === 0 ? formatDurationLong(totals.durationMs) : 'inconnue'}${unknown}`];
-    // Toujours comparée (version 1.50.0) : somme des durées connues, une séance sans durée comptant pour 0 ; écart entre
-    // les durées affichées (arrondies à la minute), comme la tuile de l'écran.
-    if (!report.first) {
-      const minutes = (ms: number) => Math.round(ms / 60_000);
-      line.push(', ', em(compare(signed(minutes(totals.durationMs) - minutes(previous.durationMs), formatMinutes))));
-    }
+  // Durée totale (version 1.67.0) : salle et maison chronométrée sur une seule ligne, comparée sur la durée totale (sur
+  // la salle seule quand la période précédente n'a aucune séance à la maison chronométrée, avec une ligne qui le dit).
+  const duration = durationSummary(report);
+  if (duration) {
+    const line: ReportLine = [`Durée totale : ${duration.value}${duration.detail ? `, ${duration.detail}` : duration.unknown ? ` (${duration.unknown})` : ''}`];
+    if (duration.diff !== undefined) line.push(', ', em(compare(signed(duration.diff, formatMinutes))));
     sessionsLines.push(line);
-  }
-  const home = homeDuration(report);
-  if (home) {
-    const line: ReportLine = [`Durée à la maison : ${home.value}${home.count ? `, ${home.count}` : ''}`];
-    if (home.diff !== undefined) line.push(', ', em(compare(signed(home.diff, formatMinutes))));
-    sessionsLines.push(line);
+    if (duration.gymOnly) sessionsLines.push([gymOnlyNote(report)]);
   }
   if (totals.sessionCount > 0) {
     const minutes = report.cardio.reduce((n, c) => n + c.minutes, 0);

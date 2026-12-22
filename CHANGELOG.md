@@ -4,6 +4,14 @@ Ce qui a changé à chaque version de MyFitApp, de la plus récente à la plus a
 
 Les commits sans changement de numéro (documentation, tests, workflow) sont rangés sous la version en cours à ce moment-là.
 
+## 1.67.0 — 22 déc. 2026
+
+Bilans de la semaine et du mois : une seule durée totale (§19.7).
+- Une seule tuile et une seule ligne du mail, « Durée totale : 2 h 46, dont salle 2 h 04 · dont maison 42 min (3 séances chronométrées sur 5) », à la place de « Durée en salle » et « Durée à la maison » (versions 1.61.0 à 1.66.0). Sans séance à la maison chronométrée dans la période, la durée totale est celle de la salle, sans « dont »
+- Comparée sur la durée totale ; quand la période précédente n'a aucune séance à la maison chronométrée (avant la version 1.61.0), sur la salle seule, avec la ligne « Écart de durée sur la salle seule : aucune séance à la maison chronométrée la semaine dernière. »
+- Écran : la tuile « Durée totale » prend toute la largeur, sous « Séances » et « Cardio » ; elle n'affiche plus « 2 séances à la salle »
+- Export pour le coach : `duree_totale_min` dans `recapitulatif` (à côté de `seances`) ; le texte du bilan suit la nouvelle ligne, et la règle « Salle et maison » ne dit plus que les deux durées sont « toujours comptées à part »
+
 ## 1.66.0 — 22 déc. 2026
 
 Export pour le coach : programme de la semaine (§19.13, §5.20). Format du fichier `version_format` 2.

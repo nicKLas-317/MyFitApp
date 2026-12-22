@@ -2860,6 +2860,17 @@ fieldset.frame > legend + * {
   font-weight: 700;
 }
 
+/* Durée totale (version 1.67.0) : toute la largeur, pour que « dont salle … · dont maison … » tienne en deux lignes. */
+.kpi-wide {
+  grid-column: 1 / -1;
+}
+
+.kpi-note {
+  padding-top: var(--space-1);
+  font-size: var(--fs-1);
+  color: var(--muted);
+}
+
 /*
  * Groupes travaillés (version 1.37.0) : bâtons verticaux au-dessus du tableau, à la couleur du groupe ; noms entiers,
  * courts, ou courts sur deux rangs alternés (jamais inclinés) selon la place ; tableau sans barre, case vide pour zéro,

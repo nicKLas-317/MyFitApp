@@ -61,13 +61,13 @@ test.describe('Bilans : comparaison avec la période précédente entière, vers
     // Activités : 1 en novembre, 1 sur tout octobre (le futsal du 21) : « = autant », plus « +1 ».
     await expect(tile(page, 'Activités')).toHaveText(/^Activités1Badminton ×1, 1\sh\s30= autant$/);
     // Durée : 45 min contre 40 min connues (les deux séances importées comptent pour 0) ; plus de « pas de comparaison ».
-    await expect(tile(page, 'Durée en salle')).toHaveText(/^Durée en salle45\smin1\sséance\sà\sla\ssalle▲ \+5\smin$/);
+    await expect(tile(page, 'Durée totale')).toHaveText(/^Durée totale45\smin▲ \+5\smin$/);
     await expect(page.getByText('pas de comparaison')).toHaveCount(0);
     await expect(tile(page, 'Séances')).toHaveText(/^Séances1▼ −2$/);
     await expect(tile(page, 'Cardio')).toContainText('▲ +5 min');
     // Le mail suit les mêmes règles.
     await expect(page.getByTestId('report-text')).toContainText(
-      '- 1 séance, −2 par rapport au mois dernier\n- Durée en salle : 45 min, +5 min par rapport au mois dernier\n',
+      '- 1 séance, −2 par rapport au mois dernier\n- Durée totale : 45 min, +5 min par rapport au mois dernier\n',
     );
     for (const width of [412, 360, 320]) {
       await page.setViewportSize({ width, height: 900 });

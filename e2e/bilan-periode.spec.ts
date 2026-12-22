@@ -182,7 +182,7 @@ test.describe('Bilans de la semaine et du mois (§19.7)', () => {
     // comme dans le mail (version 1.35.1).
     await expect(page.getByTestId('report-reference')).toHaveText('Premier mois suivi');
     await expect(tile('Séances')).toHaveText(/^Séances7$/);
-    await expect(page.getByTestId('report-text')).toContainText('- 7 séances, premier mois suivi\n- Durée en salle : 7 h 00\n');
+    await expect(page.getByTestId('report-text')).toContainText('- 7 séances, premier mois suivi\n- Durée totale : 7 h 00\n');
     await expect(section('Séances').getByTestId('report-calendar')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Semaine', exact: true })).toHaveAttribute('aria-pressed', 'false');
 

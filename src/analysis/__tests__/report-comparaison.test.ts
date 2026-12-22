@@ -70,14 +70,14 @@ describe('Bilans : comparaison avec la période précédente entière (§19.7, v
     // dans le bilan d'octobre, jamais affichées « 0 min ».
     expect(nov.lines).toEqual([
       '2 séances (dont 1 à la maison), −1 par rapport au mois dernier',
-      'Durée en salle : 45 min, +5 min par rapport au mois dernier',
+      'Durée totale : 45 min, +5 min par rapport au mois dernier',
       'Cardio : 16 min (Tapis de marche 16 min)',
       'Activités : Badminton ×1, 1 h 30',
     ]);
-    expect(nov.text).toContain('\n- 2 séances (dont 1 à la maison), −1 par rapport au mois dernier\n- Durée en salle : 45 min, +5 min par rapport au mois dernier\n');
+    expect(nov.text).toContain('\n- 2 séances (dont 1 à la maison), −1 par rapport au mois dernier\n- Durée totale : 45 min, +5 min par rapport au mois dernier\n');
     expect(nov.text).not.toMatch(/1er–\d+|du mois dernier|pas de comparaison/);
     const october = build(periodContaining('month', at(9, 1)), [FUTSAL, BADMINTON]);
-    expect(october.lines.slice(0, 2)).toEqual(['3 séances, premier mois suivi', 'Durée en salle : 40 min (2 séances sans durée)']);
+    expect(october.lines.slice(0, 2)).toEqual(['3 séances, premier mois suivi', 'Durée totale : 40 min (2 séances sans durée)']);
 
     // Une 2ᵉ activité en novembre : « +1 ».
     const twice = build(NOVEMBER, [FUTSAL, activity('badminton', 'Badminton', 10, 9, '21:00', '22:30'), BADMINTON]);
@@ -85,7 +85,7 @@ describe('Bilans : comparaison avec la période précédente entière (§19.7, v
 
     // Le 1er novembre au matin : écarts négatifs, rattrapés au fil du mois.
     const first = build(NOVEMBER, [FUTSAL], SESSIONS.slice(0, 3), at(10, 1, 9));
-    expect(first.lines.slice(0, 2)).toEqual(['0 séance, −3 par rapport au mois dernier', 'Durée en salle : 0 min, −40 min par rapport au mois dernier']);
+    expect(first.lines.slice(0, 2)).toEqual(['0 séance, −3 par rapport au mois dernier', 'Durée totale : 0 min, −40 min par rapport au mois dernier']);
     expect(first.screen).toMatchObject({ cardio: { now: 0, before: 11 }, activities: { now: 0, before: 1 } });
 
     // Semaine en cours (mardi 17) : comparée à toute la semaine du 9 au 15, « Par rapport à la semaine dernière ».
@@ -93,12 +93,12 @@ describe('Bilans : comparaison avec la période précédente entière (§19.7, v
     const week = build(periodContaining('week', NOW), [FUTSAL, BADMINTON], weekSessions);
     expect(week.report.compared).toEqual({ start: new Date(2026, 10, 9), next: new Date(2026, 10, 16) });
     expect(comparedTo(week.report)).toEqual({ with: 'à la semaine dernière', same: 'la semaine dernière' });
-    expect(week.lines.slice(0, 2)).toEqual(['1 séance (dont 1 à la maison), −1 par rapport à la semaine dernière', 'Durée en salle : 0 min, −1 h 10 par rapport à la semaine dernière']);
+    expect(week.lines.slice(0, 2)).toEqual(['1 séance (dont 1 à la maison), −1 par rapport à la semaine dernière', 'Durée totale : 0 min, −1 h 10 par rapport à la semaine dernière']);
     expect(week.screen.activities).toEqual({ now: 1, before: 0 });
 
     // Une période terminée a le même libellé : semaine du 9 au 15 contre celle du 2 au 8.
     const done = build(periodContaining('week', at(10, 12)), [FUTSAL, BADMINTON], weekSessions);
     expect(done.lines[0]).toBe('2 séances, autant que la semaine dernière');
-    expect(done.lines[1]).toBe('Durée en salle : 1 h 10, +25 min par rapport à la semaine dernière');
+    expect(done.lines[1]).toBe('Durée totale : 1 h 10, +25 min par rapport à la semaine dernière');
   });
 });

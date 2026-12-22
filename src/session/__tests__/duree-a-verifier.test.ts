@@ -158,13 +158,13 @@ describe('Durée à vérifier (version 1.62.0)', () => {
     // Bilan de la semaine du 9 : 5 h 00 avant, 40 min après ; l'écart suit.
     const before = lines([FIRST, FORGOTTEN]);
     const after = lines([FIRST, corrected]);
-    expect(before.lines).toContain('Durée en salle : 5 h 00, +4 h 15 par rapport à la semaine dernière');
-    expect(after.lines).toContain('Durée en salle : 40 min, −5 min par rapport à la semaine dernière');
-    expect(after.text).toContain('\n- Durée en salle : 40 min, −5 min par rapport à la semaine dernière\n');
+    expect(before.lines).toContain('Durée totale : 5 h 00, +4 h 15 par rapport à la semaine dernière');
+    expect(after.lines).toContain('Durée totale : 40 min, −5 min par rapport à la semaine dernière');
+    expect(after.text).toContain('\n- Durée totale : 40 min, −5 min par rapport à la semaine dernière\n');
     // Export coach (semaine du 9) : « duree_min » 300 puis 40, « debut » inchangé ; texte du bilan aligné.
     const view = (sessions: Session[]) => coach(sessions).semaine.seances.find((s) => s.date === day(10))!;
     expect(view([FIRST, FORGOTTEN])).toMatchObject({ lieu: 'salle', debut: '07:00', duree_min: 300 });
     expect(view([FIRST, corrected])).toMatchObject({ lieu: 'salle', debut: '07:00', duree_min: 40 });
-    expect(coach([FIRST, corrected]).recapitulatif.texte_du_bilan.join('\n')).toContain('- Durée en salle : 40 min, −5 min par rapport à la semaine dernière');
+    expect(coach([FIRST, corrected]).recapitulatif.texte_du_bilan.join('\n')).toContain('- Durée totale : 40 min, −5 min par rapport à la semaine dernière');
   });
 });

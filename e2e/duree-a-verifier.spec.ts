@@ -235,9 +235,9 @@ test.describe('Durée à vérifier (version 1.62.0)', () => {
         }),
     );
     await reloadAfterWrites(page);
-    const tile = page.getByRole('region', { name: 'Séances' }).locator('[data-label="Durée en salle"]');
+    const tile = page.getByRole('region', { name: 'Séances' }).locator('[data-label="Durée totale"]');
     await page.goto('./#/bilan-periode/semaine/2026-11-09');
-    await expect(tile).toHaveText(/^Durée en salle5\sh\s001\sséance\sà\sla\ssalle▲ \+4\sh\s15$/);
+    await expect(tile).toHaveText(/^Durée totale5\sh\s00▲ \+4\sh\s15$/);
 
     // Détail : « Durée : 5 h 00 », « Modifier » ; champ obligatoire (pas de « Vider »), 0 et vide refusés ; 40 min.
     await page.goto('./#/historique/g-10');
@@ -267,8 +267,8 @@ test.describe('Durée à vérifier (version 1.62.0)', () => {
 
     // Bilan de la semaine du 9 : 40 min, −5 min par rapport à la semaine dernière (écran et texte du mail).
     await page.goto('./#/bilan-periode/semaine/2026-11-09');
-    await expect(tile).toHaveText(/^Durée en salle40\smin1\sséance\sà\sla\ssalle▼ −5\smin$/);
-    await expect(page.getByTestId('report-text')).toContainText('- Durée en salle : 40 min, −5 min par rapport à la semaine dernière\n');
+    await expect(tile).toHaveText(/^Durée totale40\smin▼ −5\smin$/);
+    await expect(page.getByTestId('report-text')).toContainText('- Durée totale : 40 min, −5 min par rapport à la semaine dernière\n');
 
     // Export coach (semaine du 9 au 15) : « duree_min » 40, « debut » 07:00.
     await page.goto('./#/progres');
@@ -276,6 +276,6 @@ test.describe('Durée à vérifier (version 1.62.0)', () => {
     await expect.poll(() => page.evaluate(() => (window as unknown as { shared: string[] }).shared.length)).toBe(1);
     const data = JSON.parse(await page.evaluate(() => (window as unknown as { shared: string[] }).shared[0]!));
     expect(data.semaine.seances.find((s: { date: string }) => s.date === '2026-11-10')).toMatchObject({ lieu: 'salle', debut: '07:00', duree_min: 40 });
-    expect(data.recapitulatif.texte_du_bilan.join('\n')).toContain('- Durée en salle : 40 min, −5 min par rapport à la semaine dernière');
+    expect(data.recapitulatif.texte_du_bilan.join('\n')).toContain('- Durée totale : 40 min, −5 min par rapport à la semaine dernière');
   });
 });

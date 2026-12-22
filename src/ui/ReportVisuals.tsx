@@ -7,12 +7,12 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { formatMinutes } from '../cardio/model';
 import type { Exercise, MuscleGroup } from '../domain/types';
 import { alertBanner, type GroupAlert } from '../analysis/groupAlerts';
-import { comparedTo, homeDuration, lineText, workedSubGroups, type PeriodReport, type ReportSection } from '../analysis/report';
+import { comparedTo, durationSummary, gymOnlyNote, lineText, workedSubGroups, type PeriodReport, type ReportSection } from '../analysis/report';
 import { progressionMeta, type LadderStep, type ReportScreen } from '../analysis/reportScreen';
 import { LEG_CARDIO_MINUTES, LEG_CARDIO_SETS, setsLabel } from '../analysis/weekly';
 import { MUSCLE_GROUP_LABELS } from '../library/seed';
 import { parseIsoDay } from '../domain/calendar';
-import { formatDecimal, formatDurationLong, localDate, plural as pluralWith } from '../session/format';
+import { formatDecimal, localDate, plural as pluralWith } from '../session/format';
 import { exerciseColorProps, groupColorProps } from './groupColors';
 import { WarningIcon } from './GroupAlerts';
 import { JointIcon } from './JointAlerts';
@@ -37,9 +37,9 @@ function Delta({ diff, format = String }: { diff: number; format?: (n: number) =
   );
 }
 
-function Tile({ label, value, sub, children }: { label: string; value: string | number; sub?: string; children?: ReactNode }) {
+function Tile({ label, value, sub, wide, children }: { label: string; value: string | number; sub?: string; wide?: boolean; children?: ReactNode }) {
   return (
-    <div className="kpi" data-testid="report-tile" data-label={label}>
+    <div className={`kpi${wide ? ' kpi-wide' : ''}`} data-testid="report-tile" data-label={label}>
       <span className="kpi-label">{label}</span>
       <span className="kpi-value">{typeof value === 'string' ? keepUnits(value) : value}</span>
       <span className="kpi-sub">{sub ? keepUnits(sub) : ''}</span>
@@ -113,20 +113,19 @@ function MonthCalendar({ report, screen }: { report: PeriodReport; screen: Repor
 }
 
 /**
- * Séances : calendrier (mois), puis quatre tuiles comparées à la période précédente entière, même en cours (version
- * 1.50.0) ; durée en salle toujours comparée, une séance sans durée comptant pour 0.
+ * Séances : calendrier (mois), puis les tuiles comparées à la période précédente entière, même en cours (version
+ * 1.50.0). Durée totale (version 1.67.0) : salle et maison chronométrée dans une seule tuile, sur toute la largeur, sous
+ * « Séances » et « Cardio » ; dessous, « dont salle … · dont maison … » quand une séance à la maison est chronométrée, et
+ * une ligne discrète quand l'écart est calculé sur la salle seule.
  */
 export function ReportSessions({ report, screen }: { report: PeriodReport; screen: ReportScreen }) {
   const { totals, previous } = report;
   const week = report.period.kind === 'week';
   const compare = !report.first;
-  const gym = totals.sessionCount - (totals.homeCount ?? 0);
-  const prevGym = previous.sessionCount - (previous.homeCount ?? 0);
-  const known = gym - totals.unknownDuration;
-  const minutes = (ms: number) => Math.round(ms / 60_000);
-  // Durée à la maison (version 1.61.0) : même ligne que le mail, en tuile.
-  const home = homeDuration(report);
+  const duration = durationSummary(report);
   const reference = report.first ? (week ? 'Première semaine suivie' : 'Premier mois suivi') : `Par rapport ${comparedTo(report).with}`;
+  // « dont salle 2 h 04 » et « dont maison 42 min » ne se coupent pas ; la ligne passe à la ligne aux « · » et avant « ( ».
+  const detail = duration && (duration.detail ? keepUnits(duration.detail).replace(/dont (salle|maison) /g, `dont${NB}$1${NB}`) : duration.unknown ? `+ ${duration.unknown}` : '');
   return (
     <section className="frame report-section" aria-label="Séances">
       <h3 className="section-title">Séances</h3>
@@ -138,23 +137,19 @@ export function ReportSessions({ report, screen }: { report: PeriodReport; scree
         <Tile label="Séances" value={totals.sessionCount} sub={totals.homeCount ? `dont ${totals.homeCount} à la maison` : ''}>
           {compare && <Delta diff={totals.sessionCount - previous.sessionCount} />}
         </Tile>
-        {(gym > 0 || prevGym > 0) && (
-          <Tile
-            label="Durée en salle"
-            value={known > 0 || gym === 0 ? formatDurationLong(totals.durationMs) : 'inconnue'}
-            sub={totals.unknownDuration > 0 ? `+ ${plural(totals.unknownDuration, 'séance sans durée', 'séances sans durée')}` : gym > 0 ? `${plural(gym, 'séance')} à la salle` : ''}
-          >
-            {compare && <Delta diff={minutes(totals.durationMs) - minutes(previous.durationMs)} format={formatMinutes} />}
-          </Tile>
-        )}
-        {home && (
-          <Tile label="Durée à la maison" value={home.value} sub={home.count}>
-            {home.diff !== undefined && <Delta diff={home.diff} format={formatMinutes} />}
-          </Tile>
-        )}
         {(totals.sessionCount > 0 || screen.cardio.before > 0) && (
           <Tile label="Cardio" value={screen.cardio.now > 0 ? formatMinutes(screen.cardio.now) : 'aucun'} sub={report.cardio.map((c) => `${c.machine} ${formatMinutes(c.minutes)}`).join(' · ')}>
             {compare && <Delta diff={screen.cardio.now - screen.cardio.before} format={formatMinutes} />}
+          </Tile>
+        )}
+        {duration && (
+          <Tile label="Durée totale" value={duration.value} sub={detail ?? ''} wide>
+            {duration.diff !== undefined && <Delta diff={duration.diff} format={formatMinutes} />}
+            {duration.gymOnly && (
+              <span className="kpi-note" data-testid="duration-note">
+                {gymOnlyNote(report)}
+              </span>
+            )}
           </Tile>
         )}
         {(screen.activities.now > 0 || screen.activities.before > 0) && (

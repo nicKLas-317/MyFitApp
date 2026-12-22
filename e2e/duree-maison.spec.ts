@@ -116,7 +116,7 @@ test.describe('Durée d’une séance à la maison (version 1.61.0)', () => {
     expect(gym.location).toBeUndefined();
   });
 
-  test('359. Bilan de la semaine : « Durée à la maison » à part de la durée en salle, sans comparaison quand la semaine d’avant n’a rien de chronométré, comparée ensuite ; texte du mail', async ({ page }) => {
+  test('359. Bilan de la semaine : une seule tuile « Durée totale », « dont salle · dont maison » avec une séance à la maison chronométrée, écart sur la salle seule quand la semaine d’avant n’a rien de chronométré à la maison (version 1.67.0) ; texte du mail', async ({ page }) => {
     const at = (d: number, h: number, min = 0) => new Date(2026, 10, d, h, min).getTime();
     const done = (id: string, d: number, h: number, minutes: number, extra: Partial<Session> = {}): Session => ({
       id, name: 'Séance', date: `2026-11-${String(d).padStart(2, '0')}`, origin: 'app', state: 'done', startedAt: at(d, h), endedAt: at(d, h, minutes),
@@ -134,32 +134,40 @@ test.describe('Durée d’une séance à la maison (version 1.61.0)', () => {
       home(16, 10), home(18, 20),
     ]);
     await reloadAfterWrites(page);
-    const tile = page.getByRole('region', { name: 'Séances' }).locator('[data-testid="report-tile"][data-label="Durée à la maison"]');
+    const tile = page.getByRole('region', { name: 'Séances' }).locator('[data-testid="report-tile"][data-label="Durée totale"]');
 
-    // Semaine du 9 : 42 min, 3 séances chronométrées sur 5 ; la semaine d'avant n'a rien de chronométré : pas d'écart.
+    // Semaine du 9 : 1 h 27, dont salle 45 min et maison 42 min (3 sur 5) ; la semaine d'avant n'a rien de chronométré à
+    // la maison : écart sur la salle seule (45 contre 40), dit par une ligne discrète (version 1.67.0 : une seule tuile).
     await page.goto('./#/bilan-periode/semaine/2026-11-09');
-    await expect(tile).toHaveText(/^Durée à la maison42\smin3\sséances\schronométrées\ssur\s5$/);
-    await expect(page.getByRole('region', { name: 'Séances' }).locator('[data-label="Durée en salle"]')).toHaveText(/^Durée en salle45\smin1\sséance\sà\sla\ssalle▲ \+5\smin$/);
+    await expect(tile).toHaveText(
+      /^Durée totale1\sh\s27dont\ssalle\s45\smin\s·\sdont\smaison\s42\smin\s\(3\sséances\schronométrées\ssur\s5\)▲ \+5\sminÉcart de durée sur la salle seule : aucune séance à la maison chronométrée la semaine dernière\.$/,
+    );
+    await expect(page.getByRole('region', { name: 'Séances' }).locator('[data-label="Durée en salle"], [data-label="Durée à la maison"]')).toHaveCount(0);
     await expect(page.getByTestId('report-text')).toContainText(
-      '- Durée en salle : 45 min, +5 min par rapport à la semaine dernière\n- Durée à la maison : 42 min, 3 séances chronométrées sur 5\n',
+      '- Durée totale : 1 h 27, dont salle 45 min · dont maison 42 min (3 séances chronométrées sur 5), +5 min par rapport à la semaine dernière\n- Écart de durée sur la salle seule : aucune séance à la maison chronométrée la semaine dernière.\n',
     );
     for (const width of [412, 360, 320]) {
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${width}px`).toBe(true);
       const box = (await tile.boundingBox())!;
       expect(box.x + box.width, `${width}px`).toBeLessThanOrEqual(width);
+      // Toute la largeur des tuiles : la tuile « Séances » est au-dessus, aussi large qu'elle et la tuile « Cardio » ensemble.
+      const sessions = (await page.getByRole('region', { name: 'Séances' }).locator('[data-label="Séances"]').boundingBox())!;
+      expect(box.y, `${width}px`).toBeGreaterThan(sessions.y + sessions.height);
+      expect(box.width, `${width}px`).toBeGreaterThan(sessions.width * 2);
+      expect(await tile.locator('.kpi-note').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBe(13);
     }
     await page.setViewportSize({ width: 412, height: 915 });
 
-    // Semaine du 16 : comparée à celle du 9 (42 min) : −12 min.
+    // Semaine du 16 : la semaine du 9 a des séances à la maison chronométrées : durée totale comparée (30 contre 87).
     await page.goto('./#/bilan-periode/semaine/2026-11-16');
-    await expect(tile).toHaveText(/^Durée à la maison30\smin2\sséances\schronométrées\ssur\s2▼ −12\smin$/);
-    await expect(page.getByTestId('report-text')).toContainText('- Durée à la maison : 30 min, 2 séances chronométrées sur 2, −12 min par rapport à la semaine dernière\n');
+    await expect(tile).toHaveText(/^Durée totale30\smindont\smaison\s30\smin\s\(2\sséances\schronométrées\ssur\s2\)▼ −57\smin$/);
+    await expect(page.getByTestId('report-text')).toContainText('- Durée totale : 30 min, dont maison 30 min (2 séances chronométrées sur 2), −57 min par rapport à la semaine dernière\n- Cardio');
 
-    // Semaine du 2 : ni elle ni celle d'avant n'ont de séance chronométrée : pas de tuile ni de ligne.
+    // Semaine du 2 (première suivie) : aucune séance à la maison chronométrée : la durée de la salle seule, sans détail.
     await page.goto('./#/bilan-periode/semaine/2026-11-02');
-    await expect(page.getByRole('region', { name: 'Séances' }).locator('[data-label="Séances"]')).toBeVisible();
-    await expect(tile).toHaveCount(0);
-    await expect(page.getByTestId('report-text')).not.toContainText('Durée à la maison');
+    await expect(tile).toHaveText(/^Durée totale40\smin$/);
+    await expect(page.getByTestId('report-text')).toContainText('- Durée totale : 40 min\n- Cardio');
+    await expect(page.getByTestId('report-text')).not.toContainText('dont maison');
   });
 });

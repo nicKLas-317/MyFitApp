@@ -128,17 +128,17 @@ describe('Écran du bilan, version 1.35.0', () => {
   it('286. Mail d’une première période suivie (version 1.35.1) : « premier mois suivi » ou « première semaine suivie » au lieu de l’écart, durée sans comparaison ; le reste identique', () => {
     const oc = screenOf(month).report;
     const text = reportText(oc, name);
-    expect(text).toContain('SÉANCES\n- 5 séances (dont 3 à la maison), premier mois suivi\n- Durée en salle : 2 h 00\n- Cardio : 30 min (Tapis de marche 30 min)\n');
+    expect(text).toContain('SÉANCES\n- 5 séances (dont 3 à la maison), premier mois suivi\n- Durée totale : 2 h 00\n- Cardio : 30 min (Tapis de marche 30 min)\n');
     expect(text).not.toContain('par rapport');
     // Seules ces deux lignes changent : le reste du texte est identique, caractère pour caractère.
     const before = reportText({ ...oc, first: false }, name).split('\n');
     const diff = text.split('\n').map((l, i) => [l, before[i]]).filter(([a, b]) => a !== b);
     expect(diff).toEqual([
       ['- 5 séances (dont 3 à la maison), premier mois suivi', '- 5 séances (dont 3 à la maison), +5 par rapport au mois dernier'],
-      ['- Durée en salle : 2 h 00', '- Durée en salle : 2 h 00, +2 h 00 par rapport au mois dernier'],
+      ['- Durée totale : 2 h 00', '- Durée totale : 2 h 00, +2 h 00 par rapport au mois dernier'],
     ]);
     // Semaine du 12 (première), en cours ou terminée.
-    expect(reportText(screenOf(week('2026-10-12')).report, name)).toContain('- 1 séance, première semaine suivie\n- Durée en salle : 1 h 00\n');
+    expect(reportText(screenOf(week('2026-10-12')).report, name)).toContain('- 1 séance, première semaine suivie\n- Durée totale : 1 h 00\n');
     expect(reportText(screenOf(week('2026-10-12'), oct(14, 20)).report, name)).toContain('(Semaine en cours, arrêtée au mer. 14 oct.)\n\nSÉANCES\n- 1 séance, première semaine suivie\n');
     // Une semaine entièrement avant la première séance n'est pas « suivie » : comparaison comme avant.
     expect(screenOf(week('2026-10-05')).report.first).toBe(false);

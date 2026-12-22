@@ -534,12 +534,12 @@ const SCREENS_225: [string, (page: Page) => Promise<void>][] = [
       await writeSessions(page, [{ ...thursday, origin: 'import', startedAt: null, endedAt: null }]);
       await reloadAfterWrites(page);
       await page.goto('./#/bilan-periode/semaine/2026-10-12');
-      const duration = page.locator('[data-testid="report-tile"][data-label="Durée en salle"]');
+      const duration = page.locator('[data-testid="report-tile"][data-label="Durée totale"]');
       await expect(duration).toContainText('1 séance sans durée');
       await expect(duration.locator('.kpi-delta')).toBeVisible();
     }],
     // Durée à la maison (version 1.61.0) : 10 min la semaine du 5 octobre, 14 min sur 2 séances à la maison celle du 12 ;
-    // tuile « Durée à la maison » avec l'écart.
+    // depuis la version 1.67.0, dans la tuile « Durée totale » (« dont maison »), avec l'écart sur la durée totale.
     ['Bilan de la semaine, durée à la maison', async (page: Page) => {
       await page.goto('./');
       const base = (await readSessions(page)).find((x) => x.id === 'sim-2026-10-15')!;
@@ -550,9 +550,25 @@ const SCREENS_225: [string, (page: Page) => Promise<void>][] = [
       await writeSessions(page, [home('maison-1007', '2026-10-07', 10), home('maison-1013', '2026-10-13', 14), home('maison-1014', '2026-10-14')]);
       await reloadAfterWrites(page);
       await page.goto('./#/bilan-periode/semaine/2026-10-12');
-      const tile = page.locator('[data-testid="report-tile"][data-label="Durée à la maison"]');
-      await expect(tile).toContainText(/1\sséance\schronométrée\ssur\s2/);
+      const tile = page.locator('[data-testid="report-tile"][data-label="Durée totale"]');
+      await expect(tile).toContainText(/dont\smaison\s14\smin\s\(1\sséance\schronométrée\ssur\s2\)/);
       await expect(tile.locator('.kpi-delta')).toBeVisible();
+      await expect(tile.locator('.kpi-note')).toHaveCount(0);
+    }],
+    // Durée totale (version 1.67.0) : séances à la maison chronométrées la semaine du 12 octobre seulement : écart sur la
+    // salle seule, dit par une ligne discrète dans la tuile.
+    ['Bilan de la semaine, durée totale comparée sur la salle seule', async (page: Page) => {
+      await page.goto('./');
+      const base = (await readSessions(page)).find((x) => x.id === 'sim-2026-10-15')!;
+      const home = (id: string, date: string, minutes: number): Session => ({
+        ...base, id, date, startedAt: new Date(`${date}T08:00:00`).getTime(), endedAt: new Date(`${date}T08:30:00`).getTime(), location: 'maison',
+        name: 'Séance du test', homeMinutes: minutes, homeLive: true as const,
+      });
+      await writeSessions(page, [home('maison-1013', '2026-10-13', 14), home('maison-1014', '2026-10-14', 12)]);
+      await reloadAfterWrites(page);
+      await page.goto('./#/bilan-periode/semaine/2026-10-12');
+      const tile = page.locator('[data-testid="report-tile"][data-label="Durée totale"]');
+      await expect(tile.locator('.kpi-note')).toHaveText('Écart de durée sur la salle seule : aucune séance à la maison chronométrée la semaine dernière.');
     }],
   ];
 

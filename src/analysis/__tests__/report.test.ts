@@ -120,7 +120,7 @@ describe('Bilans de la semaine et du mois (§19.7)', () => {
     expect(textSections(r)).toEqual([
       {
         title: 'Séances',
-        lines: ['0 séance, −3 par rapport à la semaine dernière', 'Durée en salle : 0 min, −3 h 00 par rapport à la semaine dernière'],
+        lines: ['0 séance, −3 par rapport à la semaine dernière', 'Durée totale : 0 min, −3 h 00 par rapport à la semaine dernière'],
       },
       // Version 1.52.1 : semaine terminée sans séance, des groupes sous 6 séries 2 semaines de suite : l'alerte seule.
       { title: 'Groupes travaillés', lines: ['Pectoraux, Dos, Épaules, Triceps, Biceps : sous 6 séries ces 2 semaines (Pectoraux 0 et 0, Dos 0 et 0, Épaules 0 et 0, Triceps 0 et 0, Biceps 3 et 0)'] },
@@ -194,7 +194,7 @@ describe('Bilans de la semaine et du mois (§19.7)', () => {
     const r = report(WEEK, sessions, oct(26, 9));
     expect(linesOf(r, 'Séances')).toEqual([
       '4 séances, +1 par rapport à la semaine dernière',
-      'Durée en salle : 4 h 00, +1 h 00 par rapport à la semaine dernière',
+      'Durée totale : 4 h 00, +1 h 00 par rapport à la semaine dernière',
       'Cardio : 40 min (Tapis de marche 30 min, Rameur 10 min)',
     ]);
     // Version 1.45.0 : total en séries (directes, indirectes ÷ 2), puis le détail en séances.
@@ -211,12 +211,12 @@ describe('Bilans de la semaine et du mois (§19.7)', () => {
     const fewer = report(WEEK, [...sessions.slice(0, 3), session(oct(20), [green('pec-deck', 30)], { minutes: 25 }), session(oct(22), [green('pec-deck', 30)], { noTime: true })], oct(26, 9));
     expect(linesOf(fewer, 'Séances')!.slice(0, 2)).toEqual([
       '2 séances, −1 par rapport à la semaine dernière',
-      'Durée en salle : 25 min (1 séance sans durée), −2 h 35 par rapport à la semaine dernière',
+      'Durée totale : 25 min (1 séance sans durée), −2 h 35 par rapport à la semaine dernière',
     ]);
     const same = report(WEEK, [...sessions.slice(0, 3), ...[20, 21, 22].map((d) => session(oct(d), [green('pec-deck', 30)]))], oct(26, 9));
     expect(linesOf(same, 'Séances')!.slice(0, 3)).toEqual([
       '3 séances, autant que la semaine dernière',
-      'Durée en salle : 3 h 00, autant que la semaine dernière',
+      'Durée totale : 3 h 00, autant que la semaine dernière',
       'Cardio : aucun',
     ]);
     // Mois : séries et séances par groupe sur tout le mois, comparaison avec le mois précédent.
@@ -239,28 +239,28 @@ describe('Bilans de la semaine et du mois (§19.7)', () => {
     // sans heure comptant pour 0 : 1 h 02 contre 40 min.
     const friday = report(WEEK, current, oct(23, 12, 40));
     expect(friday.compared).toEqual({ start: new Date(2026, 9, 12), next: new Date(2026, 9, 19) });
-    expect(linesOf(friday, 'Séances')).toEqual(['1 séance, −2 par rapport à la semaine dernière', 'Durée en salle : 1 h 02, +22 min par rapport à la semaine dernière', 'Cardio : aucun']);
+    expect(linesOf(friday, 'Séances')).toEqual(['1 séance, −2 par rapport à la semaine dernière', 'Durée totale : 1 h 02, +22 min par rapport à la semaine dernière', 'Cardio : aucun']);
     // Le mail suit les mêmes règles.
-    expect(reportText(friday, name)).toContain('\n- 1 séance, −2 par rapport à la semaine dernière\n- Durée en salle : 1 h 02, +22 min par rapport à la semaine dernière\n');
+    expect(reportText(friday, name)).toContain('\n- 1 séance, −2 par rapport à la semaine dernière\n- Durée totale : 1 h 02, +22 min par rapport à la semaine dernière\n');
     // Semaine terminée : la même comparaison.
     const finished = report(WEEK, current, oct(26, 9));
     expect(finished.compared).toEqual(friday.compared);
     expect(linesOf(finished, 'Séances')!.slice(0, 2)).toEqual(linesOf(friday, 'Séances')!.slice(0, 2));
     // Séance sans durée dans la période : signalée, jamais 0 min ; toutes inconnues : « inconnue » ; durée comparée.
     const withImport = report(WEEK, [...current, session(oct(21), [green('pec-deck', 30)], { noTime: true })], oct(23, 12, 40));
-    expect(linesOf(withImport, 'Séances')!.slice(0, 2)).toEqual(['2 séances, −1 par rapport à la semaine dernière', 'Durée en salle : 1 h 02 (1 séance sans durée), +22 min par rapport à la semaine dernière']);
+    expect(linesOf(withImport, 'Séances')!.slice(0, 2)).toEqual(['2 séances, −1 par rapport à la semaine dernière', 'Durée totale : 1 h 02 (1 séance sans durée), +22 min par rapport à la semaine dernière']);
     const allUnknown = report(WEEK, [...imported, ...[21, 22].map((d) => session(oct(d), [green('pec-deck', 30)], { noTime: true }))], oct(26, 9));
-    expect(linesOf(allUnknown, 'Séances')!.slice(0, 2)).toEqual(['2 séances, −1 par rapport à la semaine dernière', 'Durée en salle : inconnue (2 séances sans durée), −40 min par rapport à la semaine dernière']);
+    expect(linesOf(allUnknown, 'Séances')!.slice(0, 2)).toEqual(['2 séances, −1 par rapport à la semaine dernière', 'Durée totale : inconnue (2 séances sans durée), −40 min par rapport à la semaine dernière']);
 
     // Durées connues des deux côtés : mise en évidence de la comparaison.
     const known = [session(oct(13), [green('pec-deck', 30)]), session(oct(17), [green('pec-deck', 30)]), session(oct(20), [green('pec-deck', 30)], { minutes: 62 })];
     const inProgress = report(WEEK, known, oct(23, 12, 40));
-    expect(linesOf(inProgress, 'Séances')!.slice(0, 2)).toEqual(['1 séance, −1 par rapport à la semaine dernière', 'Durée en salle : 1 h 02, −58 min par rapport à la semaine dernière']);
-    expect(reportSections(inProgress, name)[0]!.lines[1]).toEqual(['Durée en salle : 1 h 02', ', ', { em: '−58 min par rapport à la semaine dernière' }]);
+    expect(linesOf(inProgress, 'Séances')!.slice(0, 2)).toEqual(['1 séance, −1 par rapport à la semaine dernière', 'Durée totale : 1 h 02, −58 min par rapport à la semaine dernière']);
+    expect(reportSections(inProgress, name)[0]!.lines[1]).toEqual(['Durée totale : 1 h 02', ', ', { em: '−58 min par rapport à la semaine dernière' }]);
     // Lundi soir sans séance : écart négatif, rattrapé au fil de la semaine.
     expect(linesOf(report(WEEK, known.slice(0, 2), oct(19, 20)), 'Séances')!.slice(0, 2)).toEqual([
       '0 séance, −2 par rapport à la semaine dernière',
-      'Durée en salle : 0 min, −2 h 00 par rapport à la semaine dernière',
+      'Durée totale : 0 min, −2 h 00 par rapport à la semaine dernière',
     ]);
 
     // Mois en cours : comparé à tout le mois dernier, le 1er comme le 23 ou le 31.
@@ -279,7 +279,7 @@ describe('Bilans de la semaine et du mois (§19.7)', () => {
         '',
         'SÉANCES',
         '- 4 séances, +1 par rapport à la semaine dernière',
-        '- Durée en salle : 4 h 00, +1 h 00 par rapport à la semaine dernière',
+        '- Durée totale : 4 h 00, +1 h 00 par rapport à la semaine dernière',
         '- Cardio : 40 min (Tapis de marche 30 min, Rameur 10 min)',
         '',
         'GROUPES TRAVAILLÉS',

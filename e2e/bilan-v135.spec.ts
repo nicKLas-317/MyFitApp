@@ -117,7 +117,7 @@ test.describe('Bilan de la période, version 1.35.0', () => {
     await page.goto('./#/bilan-periode/semaine/2026-10-19');
     await expect(page.getByTestId('report-reference')).toHaveText('Par rapport à la semaine dernière');
     await expect(tile(page, 'Séances')).toHaveText(/^Séances3dont\s2 à la maison▲ \+2$/);
-    await expect(tile(page, 'Durée en salle')).toHaveText(/^Durée en salle1\sh\s00.*= autant$/);
+    await expect(tile(page, 'Durée totale')).toHaveText(/^Durée totale1\sh\s00.*= autant$/);
     await expect(tile(page, 'Cardio')).toHaveText(/^Cardio20\smin.*▲ \+10\smin$/);
     await expect(tile(page, 'Activités')).toHaveText(/^Activités1Futsal ×1, 1\sh\s00▲ \+1$/);
     // Pas de calendrier pour la semaine.
@@ -148,7 +148,7 @@ test.describe('Bilan de la période, version 1.35.0', () => {
     await expect(card('Planche').getByTestId('ladder')).toHaveAttribute('aria-hidden', 'true');
     // Le mail : phrases et comparaisons ; groupes en séries, puis le détail (version 1.45.0).
     const text = (await page.getByTestId('report-text').textContent())!;
-    expect(text).toContain('SÉANCES\n- 3 séances (dont 2 à la maison), +2 par rapport à la semaine dernière\n- Durée en salle : 1 h 00, autant que la semaine dernière\n- Cardio : 20 min (Tapis de marche 20 min)\n- Activités : Futsal ×1, 1 h 00\n');
+    expect(text).toContain('SÉANCES\n- 3 séances (dont 2 à la maison), +2 par rapport à la semaine dernière\n- Durée totale : 1 h 00, autant que la semaine dernière\n- Cardio : 20 min (Tapis de marche 20 min)\n- Activités : Futsal ×1, 1 h 00\n');
     expect(text).toContain('- Pectoraux : 14 séries (1 séance, +11 séries maison)\n');
     await noOverflow(page);
     await test.info().attach('bilan-semaine', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
@@ -158,7 +158,7 @@ test.describe('Bilan de la période, version 1.35.0', () => {
     await expect(page.getByTestId('report-reference')).toHaveText('Première semaine suivie');
     await expect(section(page, 'Séances').locator('.kpi-delta')).toHaveCount(0);
     // Le mail aussi (version 1.35.1) : « première semaine suivie » au lieu de l'écart, durée sans comparaison.
-    await expect(page.getByTestId('report-text')).toContainText('SÉANCES\n- 1 séance, première semaine suivie\n- Durée en salle : 1 h 00\n- Cardio : 10 min (Tapis de marche 10 min)\n');
+    await expect(page.getByTestId('report-text')).toContainText('SÉANCES\n- 1 séance, première semaine suivie\n- Durée totale : 1 h 00\n- Cardio : 10 min (Tapis de marche 10 min)\n');
 
     // Octobre : premier mois suivi ; calendrier au-dessus des tuiles (● salle, ○ maison, ◆ activité).
     await page.goto('./#/bilan-periode/mois/2026-10');

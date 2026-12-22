@@ -39,7 +39,7 @@ import { JOINT_LABELS, jointAlerts, jointFigures, jointReportText, type IgnoredJ
 import { GROUP_VIEW_GROUPS, groupIndex, SETS_ONLY_GROUPS } from './groups';
 import { analyzeProgress } from './progress';
 import { computeRecords, formatRecordWithDate } from './records';
-import { buildReport, lineText, reportSections, reportText } from './report';
+import { buildReport, durationSummary, lineText, reportSections, reportText } from './report';
 import { periodLastDay, periodTitle, shiftPeriod, type ReportPeriod } from './reportPeriod';
 import {
   ACTIVITY_SETS,
@@ -309,6 +309,8 @@ export function buildCoachExport(input: CoachInput) {
   const recapitulatif = {
     seuil_rouge_series: input.recap.redSets,
     seances: { salle: weekSessions.filter((s) => s.location !== 'maison').length, maison: weekSessions.filter((s) => s.location === 'maison').length },
+    // Version 1.67.0 : durée totale de la semaine, salle et séances à la maison chronométrées (« Durée totale » du bilan).
+    duree_totale_min: durationSummary(report)?.totalMinutes ?? 0,
     groupes: recapGroups(input, sessions, activities, period),
     // Version 1.54.0 : répartition par sous-groupe (§19.15), la semaine exportée et les 4 semaines terminées qu'elle clôt
     // (celles de « Par groupe musculaire » le lundi suivant).
