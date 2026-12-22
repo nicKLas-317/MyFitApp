@@ -33,14 +33,16 @@ describe('Programme de la semaine : lecture du texte (version 1.64.0)', () => {
       ['salle', 'Jambes'],
       ['maison', 'Abdos, triceps'],
       ['maison', 'Abdos, dos'],
-      ['maison', 'Abdos, épaules'],
+      ['maison', 'Abdos, lombaires'],
     ]);
     expect(p.sessions[2]!.note).toBe('si 1 h dispo, 10 min de vélo elliptique en plus');
     expect(p.sessions[4]!.notAfter).toEqual(['badminton']);
     expect(p.sessions[0]!.lines.map((l) => l.kind)).toEqual(['exercise', 'exercise', 'exercise', 'exercise', 'exercise', 'cardio']);
     expect(p.sessions[0]!.lines[1]).toMatchObject({ kind: 'exercise', name: 'Tirage vertical — Prise serrée', sets: null });
     expect(p.sessions[0]!.lines[5]).toMatchObject({ kind: 'cardio', minutes: 10, line: 'Tapis de marche 10 min moyenne' });
-    expect(p.sessions[3]!.lines[1]).toMatchObject({ kind: 'exercise', name: 'Curl biceps haltères', sets: 2, setsInvalid: false });
+    // Aucune série réduite dans l'exemple (règle de composition, version 1.66.0).
+    expect(p.sessions[3]!.lines[1]).toMatchObject({ kind: 'exercise', name: 'Curl biceps haltères', sets: null, setsInvalid: false });
+    expect(p.sessions.flatMap((s) => s.lines).every((l) => l.kind !== 'exercise' || l.sets === null)).toBe(true);
 
     // Mise en forme perdue au copier (appli Claude sur le téléphone) : ni tirets ni titres ; majuscules, accents, séparateurs.
     const rendered = `Voici ton programme !
@@ -90,7 +92,7 @@ describe('Programme de la semaine : aperçu et enregistrement (version 1.64.0)',
     expect(draftBlockers(draft)).toBe(0);
     const ex = draft.sessions.flatMap((s) => s.items).filter((i): i is ProgramDraftExercise => i.kind === 'exercise');
     expect(ex.every((i) => i.check === null && i.variantId !== null)).toBe(true);
-    expect(ex.map((i) => name(i.variantId))).toContain('Tirage horizontal machine (appui pectoral) — Prise moyenne');
+    expect(ex.map((i) => name(i.variantId))).toContain('Oiseau — Machine');
     const cardio = draft.sessions.flatMap((s) => s.items).filter((i): i is ProgramDraftCardio => i.kind === 'cardio');
     expect(cardio.map((c) => [c.machine?.id, c.incline, c.minutes])).toEqual([
       ['tapis', 'moyenne', 10],
@@ -164,7 +166,7 @@ SÉANCE 2 · Dos
     const example = finalizeProgram(draft, LIB, at(9), newId).program;
     expect(example.sessions).toHaveLength(8);
     expect(example.title).toBe('semaine du 21 déc.');
-    expect(example.sessions[3]!.items[1]).toEqual({ kind: 'exercise', variantId: 'curl-biceps-halteres', sets: 2 });
+    expect(example.sessions[3]!.items[1]).toEqual({ kind: 'exercise', variantId: 'curl-biceps-halteres' });
     expect(example.sessions[4]).toMatchObject({ title: 'Jambes', notAfter: ['badminton'] });
     expect(example.sessions[4]).not.toHaveProperty('location');
     expect(example.sessions[1]).toMatchObject({ location: 'maison' });
@@ -173,13 +175,13 @@ SÉANCE 2 · Dos
     expect(programErrors({ ...example, sessions: [{ ...example.sessions[0]!, items: [{ kind: 'exercise', variantId: 'pec-deck', sets: 0 }] }] })).toEqual(['program.sessions[0].items[0].sets invalide.']);
 
     // Démarrée : séries du programme ; terminée avec une série : faite.
-    const ps = example.sessions[3]!;
+    const ps = { ...example.sessions[3]!, items: example.sessions[3]!.items.map((i) => (i.kind === 'exercise' && i.variantId === 'curl-biceps-halteres' ? { ...i, sets: 2 } : i)) };
     const NEW: VariantContext = { state: undefined, cfg: DEFAULT_VARIANT_CONFIG };
     let s = startFromPlan(ps, () => NEW, () => true, at(18), 'faite');
     expect(s.location).toBe('maison');
     expect(s.performances.find((p) => p.variantId === 'curl-biceps-halteres')?.plannedSets).toBe(2);
     expect(programSessionDone(ps, [s])).toEqual([]);
-    s = finishSession(recordRemainingSets(s, 'planche', at(18, 5)), at(18, 10)).session;
+    s = finishSession(recordRemainingSets(s, 'crunch-oblique-touche-talons', at(18, 5)), at(18, 10)).session;
     expect(programSessionDone(ps, [s]).map((x) => x.id)).toEqual(['faite']);
     expect(doneCount(example, [s])).toBe(1);
 

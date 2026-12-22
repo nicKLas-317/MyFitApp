@@ -10,7 +10,7 @@ import type { WeighIn } from '../body/model';
 import { cardioOf, formatCardio } from '../cardio/model';
 import { localDate, sessionStartTime, weekStart } from '../domain/calendar';
 import { MAIN_GROUPS, parentGroup, recapGroupOf } from '../domain/muscleGroups';
-import type { CardioMachine, Exercise, MuscleGroup, Performance, Session, Status } from '../domain/types';
+import type { CardioMachine, Exercise, MuscleGroup, Performance, Session, Status, WeekProgram } from '../domain/types';
 import {
   HOME_SUFFIX,
   rebuildProfile,
@@ -28,7 +28,8 @@ import { coachWeek, DAY_MONTH_YEAR } from './coachPeriod';
 import { clock, FEELINGS, groupLabel, loadField, nextTargetText, rangeText, recommendationText, round1, typeOf, weekday } from './coachFormat';
 import { coachJson } from './coachJson';
 import { coachLibrary } from './coachLibrary';
-import { coachRules } from './coachRules';
+import { coachPrograms, programOrigins } from './coachProgram';
+import { coachProgramRules, coachRules } from './coachRules';
 import { formatLoad } from '../session/format';
 import { elapsedMs } from '../session/ops';
 import { sessionTitle } from '../session/title';
@@ -53,7 +54,7 @@ import {
 } from './weekly';
 
 /** Version du format du fichier (indépendante de la version de l'appli). */
-export const COACH_FORMAT_VERSION = 1;
+export const COACH_FORMAT_VERSION = 2;
 /** Semaines de la tendance et fenêtre des exercices : la semaine exportée et les 7 d'avant. */
 export const COACH_WEEKS = 8;
 /** Dernières performances données pour chaque exercice. */
@@ -75,6 +76,9 @@ export interface CoachInput {
   ignoredAlerts: IgnoredAlerts;
   /** Articulations ignorées sur l'appareil (§19.14, version 1.53.0) : signalées comme telles. */
   ignoredJointAlerts?: IgnoredJointAlerts;
+  /** Programme de la semaine en cours et précédent (§5.20, version 1.66.0). */
+  program?: WeekProgram | null;
+  programPrevious?: WeekProgram | null;
   appVersion: string;
   now: number;
 }
@@ -85,6 +89,8 @@ interface Context {
   input: CoachInput;
   refs: Map<string, VariantRef>;
   evaluations: Map<string, Evaluation>;
+  /** Séance du programme d'origine (`fromPlan.planId`) : « Séance 3 · Salle · Pectoraux, triceps, épaules ». */
+  origins: Map<string, string>;
 }
 
 function exerciseOf(ctx: Context, variantId: string) {
@@ -141,6 +147,7 @@ function sessionView(ctx: Context, s: Session) {
     nom: sessionTitle(s, primaryOf),
     ...(s.origin === 'import' ? { importee: true } : {}),
     ...(s.fromPlan ? { prevue: true } : {}),
+    ...(s.fromPlan && ctx.origins.has(s.fromPlan.planId) ? { programme: ctx.origins.get(s.fromPlan.planId) } : {}),
     exercices: s.performances.filter((p) => p.reps.length > 0 || p.partial).map((p) => ({ ...identity(ctx, p.variantId), ...performanceFields(ctx, s, p) })),
     ...(cardioOf(s).length > 0
       ? {
@@ -252,6 +259,7 @@ export function buildCoachExport(input: CoachInput) {
     input,
     refs: indexVariants(input.exercises),
     evaluations: new Map(replay.evaluations.map((ev) => [`${ev.sessionId}|${ev.variantId}`, ev])),
+    origins: programOrigins([input.programPrevious ?? null, input.program ?? null]),
   };
   const name = (id: string) => displayName(ctx.refs.get(id));
   const dumbbell = (id: string) => perDumbbell(ctx.refs.get(id));
@@ -499,14 +507,19 @@ export function buildCoachExport(input: CoachInput) {
       note: `Données arrêtées au dimanche ${DAY_MONTH_YEAR.format(periodLastDay(period))} à 23 h 59 : ce qui a été fait depuis n’y est pas. Charges en kg, durées en minutes, dates AAAA-MM-JJ.`,
     },
     regles: coachRules(input.recap, input.machines),
+    regles_du_programme: coachProgramRules(input.machines),
     contexte,
+    programmes: coachPrograms(
+      { current: input.program ?? null, previous: input.programPrevious ?? null, sessions, exercises: input.exercises, settings: input.settings },
+      period,
+    ),
     semaine,
     recapitulatif,
     exercices,
     tendance,
     signaux,
     // Version 1.55.0 : tous les exercices disponibles, même jamais faits (§19.13).
-    bibliotheque: coachLibrary(input.exercises, input.settings, sessions),
+    bibliotheque: coachLibrary(input.exercises, input.settings, sessions, periodLastDay(period)),
   };
 }
 

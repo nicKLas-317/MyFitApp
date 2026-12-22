@@ -3,7 +3,8 @@
  * et exercices personnalisés, archivés exclus), même jamais faits, pour qu'un coach puisse proposer un exercice de la
  * liste. Une ligne par exercice, groupée par groupe principal : variantes, type, groupes secondaires, sous-groupes et
  * articulations avec leurs poids (les mêmes que les calculs de l'appli), et « déjà fait ». Format compact : poids en
- * texte (« dos largeur 1, biceps brachial ½ »), pour qu'un exercice tienne sur une ligne. Calcul pur.
+ * texte (« dos largeur 1, biceps brachial ½ »), pour qu'un exercice tienne sur une ligne. Version 1.66.0 : dernière
+ * séance à la salle et à la maison, et date de la dernière fois de chaque variante faite. Calcul pur.
  */
 import { MAIN_GROUPS, parentGroup } from '../domain/muscleGroups';
 import type { Exercise, Performance, Session } from '../domain/types';
@@ -60,20 +61,50 @@ function perVariant(values: { label: string; value: string }[], separator: strin
   return values.map((v) => `${v.label}${separator}${v.value}`).join(' ; ');
 }
 
-/** Exercices-variantes faits au moins une fois (séance terminée, performance avec séries ou partielle). */
-function doneVariants(sessions: readonly Session[]): Set<string> {
-  const done = new Set<string>();
+interface LastDone {
+  /** Date (AAAA-MM-JJ) de la dernière séance, tous lieux confondus. */
+  any: string;
+  salle?: string;
+  maison?: string;
+}
+
+/**
+ * Exercices-variantes faits au moins une fois (séance terminée, performance avec séries ou partielle) : date de la
+ * dernière fois, et par lieu.
+ */
+function lastDone(sessions: readonly Session[]): Map<string, LastDone> {
+  const out = new Map<string, LastDone>();
   const counts = (p: Performance) => p.reps.length > 0 || p.partial === true;
-  for (const s of sessions) if (s.state === 'done') for (const p of s.performances) if (counts(p)) done.add(p.variantId);
-  return done;
+  const later = (a: string | undefined, b: string) => (a === undefined || b > a ? b : a);
+  for (const s of sessions) {
+    if (s.state !== 'done') continue;
+    const where = s.location === 'maison' ? 'maison' : 'salle';
+    for (const p of s.performances) {
+      if (!counts(p)) continue;
+      const cur = out.get(p.variantId);
+      out.set(p.variantId, { ...cur, any: later(cur?.any, s.date), [where]: later(cur?.[where], s.date) });
+    }
+  }
+  return out;
+}
+
+const SHORT = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
+const SHORT_YEAR = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** « 14 déc. », avec l'année si elle n'est pas celle du dimanche de la semaine exportée (« 14 déc. 2025 »). */
+export function shortDate(date: string, lastDay: Date): string {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  const day = new Date(y, m - 1, d);
+  return (y === lastDay.getFullYear() ? SHORT : SHORT_YEAR).format(day);
 }
 
 /**
  * La bibliothèque, par groupe principal (ordre des groupes, puis nom) : `sessions` sont les séances déjà arrêtées à la
  * fin de la semaine exportée.
  */
-export function coachLibrary(exercises: readonly Exercise[], settings: EngineSettings, sessions: readonly Session[]) {
-  const done = doneVariants(sessions);
+export function coachLibrary(exercises: readonly Exercise[], settings: EngineSettings, sessions: readonly Session[], lastDay: Date) {
+  const done = lastDone(sessions);
+  const latest = (dates: (string | undefined)[]) => dates.reduce<string | null>((a, b) => (b !== undefined && (a === null || b > a) ? b : a), null);
   const out: Record<string, object[]> = {};
   const sorted = exercises
     .filter((e) => !e.archived && e.variants.some((v) => !v.archived))
@@ -93,6 +124,7 @@ export function coachLibrary(exercises: readonly Exercise[], settings: EngineSet
     const madeIdx = variants.map((v, i) => (done.has(v.id) ? i : -1)).filter((i) => i >= 0);
     // Version 1.56.0 : déjà fait aussi par une variante archivée (absente de `variantes`).
     const made = e.variants.some((v) => done.has(v.id));
+    const lasts = e.variants.map((v) => done.get(v.id));
     const entry = {
       nom: e.name,
       ...(primary !== e.primaryGroup ? { groupe: groupLabel(e.primaryGroup) } : {}),
@@ -102,8 +134,10 @@ export function coachLibrary(exercises: readonly Exercise[], settings: EngineSet
       sous_groupes: perVariant(variants.map((v, i) => ({ label: label(i), value: subGroupsText(subGroupWeights(e, v), primary) })), ' : '),
       articulations: jointsText(e),
       deja_fait: made,
+      derniere_salle: latest(lasts.map((l) => l?.salle)),
+      derniere_maison: latest(lasts.map((l) => l?.maison)),
       ...(named ? { variantes: labels.map((_, i) => label(i)) } : {}),
-      ...(named && madeIdx.length > 0 && madeIdx.length < variants.length ? { variantes_faites: madeIdx.map(label) } : {}),
+      ...(named && madeIdx.length > 0 ? { variantes_faites: madeIdx.map((i) => `${label(i)} (${shortDate(done.get(variants[i]!.id)!.any, lastDay)})`) } : {}),
     };
     (out[groupLabel(primary)] ??= []).push(entry);
   }

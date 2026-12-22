@@ -5,8 +5,8 @@
 
 /** Largeur au-delà de laquelle un objet ou une liste passe sur plusieurs lignes… */
 const LINE_WIDTH = 110;
-/** … sauf un objet sans sous-objet (une performance, une semaine de séries), gardé sur une ligne jusqu'à cette longueur. */
-const RECORD_WIDTH = 360;
+/** … sauf un objet sans sous-objet (une performance, une semaine de séries, un exercice de la bibliothèque), gardé sur une ligne jusqu’à cette longueur (360 avant la version 1.66.0, qui ajoute les dates à la bibliothèque). */
+const RECORD_WIDTH = 480;
 
 function inline(value: unknown): string {
   if (Array.isArray(value)) return value.length === 0 ? '[]' : `[${value.map(inline).join(', ')}]`;

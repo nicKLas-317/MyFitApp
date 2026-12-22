@@ -111,7 +111,7 @@ describe('Export pour le coach (version 1.46.0)', () => {
     expect(hasCoachWeek(history(), NOW)).toBe(true);
 
     const data = buildCoachExport(input());
-    expect(Object.keys(data)).toEqual(['export', 'version_format', 'version_appli', 'genere_le', 'periode', 'regles', 'contexte', 'semaine', 'recapitulatif', 'exercices', 'tendance', 'signaux', 'bibliotheque']);
+    expect(Object.keys(data)).toEqual(['export', 'version_format', 'version_appli', 'genere_le', 'periode', 'regles', 'regles_du_programme', 'contexte', 'programmes', 'semaine', 'recapitulatif', 'exercices', 'tendance', 'signaux', 'bibliotheque']);
     expect(data.periode).toMatchObject({ titre: 'Semaine du 19 au 25 oct. 2026', du: '2026-10-19', au: '2026-10-25' });
     expect(data.genere_le).toBe('2026-10-26 09:00');
     // Aucun identifiant interne.
@@ -328,9 +328,12 @@ describe('Export pour le coach (version 1.46.0)', () => {
     const entry = (name: string) => all.find((e) => e.nom === name)!;
 
     // Valeurs validées : type, secondaires, sous-groupes et articulations avec leurs poids (1 ou ½).
+    const lastTirage = history().filter((s) => s.date <= '2026-10-25' && s.performances.some((p) => p.variantId === 'tirage-vertical' && p.reps.length > 0)).map((s) => s.date).sort().at(-1)!;
+    const [, tm, td] = lastTirage.split('-').map(Number) as [number, number, number];
     expect(entry('Tirage vertical')).toEqual({
       nom: 'Tirage vertical', secondaires: ['Biceps'], type: 'charge', sous_groupes: 'dos largeur 1, biceps brachial ½', articulations: 'épaule 1, coude ½',
-      deja_fait: true, variantes: ['Prise moyenne', 'Prise très large', 'Prise serrée'], variantes_faites: ['Prise moyenne'],
+      deja_fait: true, derniere_salle: lastTirage, derniere_maison: null, variantes: ['Prise moyenne', 'Prise très large', 'Prise serrée'],
+      variantes_faites: [`Prise moyenne (${td} ${['', 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][tm]})`],
     });
     expect(entry('Dips assistés')).toMatchObject({ type: 'assisté', sous_groupes: 'triceps latérale ½, triceps médiale ½, pectoraux bas ½, épaules avant ½', articulations: 'épaule 1, coude 1' });
     expect(entry('Développé incliné')).toMatchObject({ type: 'Barre : charge ; Haltères : haltères', sous_groupes: 'pectoraux haut 1, épaules avant ½, triceps latérale ½', variantes: ['Barre', 'Haltères'], deja_fait: false });
@@ -342,10 +345,10 @@ describe('Export pour le coach (version 1.46.0)', () => {
     // Variante archivée absente.
     expect(entry('Curl pupitre')).toMatchObject({ variantes: ['Machine'], deja_fait: false });
     // Exercices personnalisés : correspondance exacte (roue), déduction par mots-clés (câble), par les groupes (sous-groupe des jambes).
-    expect(entry('Roue abdominale')).toEqual({ nom: 'Roue abdominale', personnalise: true, type: 'poids du corps', sous_groupes: 'abdominaux grand droit 1, abdominaux transverse ½', articulations: 'aucune', deja_fait: false });
+    expect(entry('Roue abdominale')).toEqual({ nom: 'Roue abdominale', personnalise: true, type: 'poids du corps', sous_groupes: 'abdominaux grand droit 1, abdominaux transverse ½', articulations: 'aucune', deja_fait: false, derniere_salle: null, derniere_maison: null });
     expect(entry('Élévations latérales câble')).toMatchObject({ personnalise: true, sous_groupes: 'épaules côté 1', articulations: 'épaule 1' });
     expect(bib['Jambes']!.find((e) => e.nom === 'Machine Technogym 7')).toEqual({
-      nom: 'Machine Technogym 7', groupe: 'Quadriceps', personnalise: true, secondaires: ['Fessiers'], type: 'charge', sous_groupes: 'quadriceps 1, fessiers ½', articulations: 'genou 1', deja_fait: false,
+      nom: 'Machine Technogym 7', groupe: 'Quadriceps', personnalise: true, secondaires: ['Fessiers'], type: 'charge', sous_groupes: 'quadriceps 1, fessiers ½', articulations: 'genou 1', deja_fait: false, derniere_salle: null, derniere_maison: null,
     });
     expect(entry('Chest press')).not.toHaveProperty('personnalise');
     // Variante standard sans nom, à côté de variantes nommées : « Standard ».
@@ -366,7 +369,9 @@ describe('Export pour le coach (version 1.46.0)', () => {
     const section = text.slice(text.indexOf('"bibliotheque"'));
     expect(section.split('\n').filter((l) => l.trim().startsWith('{ "nom": '))).toHaveLength(names.length);
     for (const id of ['perso-roue', 'perso-sissy', 'curl-pupitre--machine', 'mollets-machine--assis', 'tirage-vertical--prise-serree']) expect(text, id).not.toContain(id);
-    expect(section.length).toBeLessThan(12_000);
+    // Version 1.66.0 : avec les dates (dernière séance par lieu, variantes faites), sous 15 000 caractères (12 000 avant).
+    expect(section.length).toBeLessThan(15_000);
     expect(data.regles.find((r) => r.startsWith('Bibliothèque'))).toContain('« deja_fait » : au moins une séance jusqu’au dimanche de la semaine exportée');
+    expect(data.regles.find((r) => r.startsWith('Bibliothèque'))).toContain('« derniere_salle » et « derniere_maison »');
   });
 });

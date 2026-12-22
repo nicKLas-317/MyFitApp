@@ -4,6 +4,14 @@ Ce qui a changé à chaque version de MyFitApp, de la plus récente à la plus a
 
 Les commits sans changement de numéro (documentation, tests, workflow) sont rangés sous la version en cours à ce moment-là.
 
+## 1.66.0 — 22 déc. 2026
+
+Export pour le coach : programme de la semaine (§19.13, §5.20). Format du fichier `version_format` 2.
+- « programmes » : le programme actif pendant la semaine exportée, et le précédent s'il a été remplacé pendant elle ; pour chaque séance, ce que Claude avait écrit, faite (date et jour, les deux dates si elle a été refaite) ou pas, et les écarts : exercices retirés ou ajoutés (avant le démarrage ou pendant la séance), variante changée, séries différentes de celles prévues, cardio non fait, ajouté ou changé ; une séance pas faite, ses modifications dans l'appli. Les séances de la semaine portent leur séance du programme
+- « regles_du_programme » : le format que l'appli sait coller (bloc de code, noms exacts de la bibliothèque, machines de cardio de l'utilisateur, pas de jour), les règles de composition (priorités, couverture des groupes et sous-groupes, contraintes par défaut, pas de baisse de charge, séries réduites évitées, semaine allégée) et l'exemple
+- Bibliothèque : `derniere_salle` et `derniere_maison` pour chaque exercice, variantes faites avec la date de la dernière fois (« Prise serrée (14 déc.) ») ; avant, « variantes_faites » sans date, et seulement quand toutes ne l'étaient pas
+- Exemple du programme corrigé pour respecter ces règles (plus de série réduite ; écarté à la poulie, dips, lombaires…)
+
 ## 1.65.0 — 22 déc. 2026
 
 Programme de la semaine sur l'accueil (§5.20).
