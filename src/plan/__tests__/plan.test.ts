@@ -259,8 +259,8 @@ describe('Séance prévue (§5.9)', () => {
     expect(mergePlan(local, plan, [])).toEqual({ plan: local, added: false, keptLocal: true });
     expect(mergePlan(local, null, [])).toEqual({ plan: local, added: false, keptLocal: false });
     expect(mergePlan(null, plan, [])).toEqual({ plan, added: true, keptLocal: false });
-    // Sans historique ni poids de départ, le pec deck n'est pas prérempli : seul le leg curl (20 kg) est dans la séance.
-    expect(started.performances.map((p) => p.variantId)).toEqual(['leg-curl']);
+    // Sans historique ni poids de départ, le pec deck est gardé, poids de départ à saisir (version 1.63.0 ; ignoré avant).
+    expect(started.performances.map((p) => [p.variantId, p.weightKg])).toEqual([['pec-deck', 0], ['leg-curl', 20]]);
     const realised = finishSession(recordRemainingSets(started, 'leg-curl', at(23)), at(23, 19)).session;
     expect(mergePlan(null, plan, [realised])).toEqual({ plan: null, added: false, keptLocal: false });
   });

@@ -1,5 +1,6 @@
 /**
- * Séance prévue (§5.9) : préparée au calme, une seule à la fois, puis démarrée en un appui à la salle.
+ * Séance prévue (§5.9) : préparée au calme, une seule à la fois, puis démarrée en un appui, à la salle ou à la maison
+ * (version 1.63.0).
  * Le plan ne fige ni charge ni cible : le moteur les donne à la préparation et les recalcule au démarrage (une séance
  * faite entre-temps est prise en compte). Il reste proposé jusqu'à ce qu'une séance démarrée à partir de lui soit
  * terminée avec au moins une série ou un cardio ; une séance libre ne le touche pas. Fonctions pures.
@@ -7,9 +8,20 @@
 import type { CardioBlock, Performance, PlanCardio, PlanExercise, PlanItem, PlanOrigin, PlanStep, Session, SessionPlan } from '../domain/types';
 import { cardioBlockErrors, cardioOf } from '../cardio/model';
 import { newPerformance, startSession, type VariantContext } from '../session/ops';
+import { startTarget } from '../engine';
 
-export function newPlan(now: number, id: string): SessionPlan {
-  return { id, createdAt: now, updatedAt: now, items: [] };
+export function newPlan(now: number, id: string, home = false): SessionPlan {
+  return { id, createdAt: now, updatedAt: now, items: [], ...(home ? { location: 'maison' as const } : {}) };
+}
+
+export const planAtHome = (plan: Pick<SessionPlan, 'location'> | null | undefined): boolean => plan?.location === 'maison';
+
+/** Lieu de la séance prévue (version 1.63.0) : les poids de départ saisis pour l'autre lieu ne sont pas repris. */
+export function setPlanLocation<P extends SessionPlan>(plan: P, home: boolean, now: number): P {
+  if (planAtHome(plan) === home) return plan;
+  const { location: _location, ...rest } = plan;
+  const items = plan.items.map((item): PlanItem => (item.kind === 'exercise' ? { kind: 'exercise', variantId: item.variantId } : item));
+  return { ...(rest as P), items, ...(home ? { location: 'maison' as const } : {}), updatedAt: now };
 }
 
 const isExercise = (item: PlanItem): item is PlanExercise => item.kind === 'exercise';
@@ -84,27 +96,45 @@ export function plannedPerformance(item: Omit<PlanExercise, 'kind'>, ctx: Varian
 }
 
 /**
+ * Exercice du plan au démarrage (version 1.63.0) : comme `plannedPerformance` ; sans charge connue (jamais fait à ce
+ * lieu), il est gardé, charge vide et poids de départ à saisir en séance, cible au bas de la plage, comme après
+ * « Passer à la maison » (§5.10). Avant, il était ignoré sans rien dire.
+ */
+export function startPerformance(item: Omit<PlanExercise, 'kind'>, ctx: VariantContext): Performance {
+  return (
+    plannedPerformance(item, ctx) ?? {
+      variantId: item.variantId,
+      weightKg: 0,
+      targetReps: startTarget(ctx.cfg),
+      plannedSets: ctx.cfg.sets,
+      reps: [],
+      feeling: 'inconnu',
+    }
+  );
+}
+
+/**
  * Démarre la séance prévue : exercices dans l'ordre du plan, charge et cible recalculées par le moteur maintenant,
  * séries préremplies. Un exercice supprimé ou archivé depuis la préparation est ignoré. Le cardio prévu reste à
  * valider pendant la séance ; l'ordre du plan (musculation et cardio mêlés) est gardé dans l'origine de la séance.
  */
 export function startFromPlan(
   plan: SessionPlan,
-  ctxFor: (variantId: string) => VariantContext,
+  ctxFor: (variantId: string, home?: boolean) => VariantContext,
   available: (variantId: string) => boolean,
   now: number,
   id: string,
 ): Session {
+  const home = planAtHome(plan);
   const performances = planExercises(plan)
     .filter((e) => available(e.variantId))
-    .map((e) => plannedPerformance(e, ctxFor(e.variantId)))
-    .filter((p): p is Performance => p !== null);
+    .map((e) => startPerformance(e, ctxFor(e.variantId, home)));
   const started = new Set(performances.map((p) => p.variantId));
   const cardio = planCardio(plan);
   const order: PlanStep[] = plan.items.flatMap((e): PlanStep[] =>
     isCardio(e) ? [{ kind: 'cardio', id: e.block.id }] : started.has(e.variantId) ? [{ kind: 'exercise', variantId: e.variantId }] : [],
   );
-  const session = startSession(now, id);
+  const session = startSession(now, id, home);
   return {
     ...session,
     performances,
@@ -300,6 +330,7 @@ export function planErrors(value: unknown, path = 'plan'): string[] {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return [`${path} invalide.`];
   const o = value as Record<string, unknown>;
   const errors = planHeaderErrors(o, path);
+  if (o.location !== undefined && o.location !== 'maison') errors.push(`${path}.location invalide.`);
   if (!Array.isArray(o.items)) return [...errors, `${path}.items invalide.`];
   const variantIds: unknown[] = [];
   const cardioIds: unknown[] = [];

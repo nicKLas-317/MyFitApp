@@ -5,7 +5,8 @@ import type { VariantRef } from '../../library/catalog';
 import { addExercise, checkWeight, findPerformance, newId } from '../../session/ops';
 import { kgUnit } from '../../session/format';
 import { perDumbbell } from '../../library/search';
-import { addToPlan, inPlan, newPlan } from '../../plan/model';
+import { addToPlan, inPlan, newPlan, planAtHome } from '../../plan/model';
+import { pendingPlanHome } from '../planLocation';
 import { ExerciseBrowser } from '../library/ExerciseBrowser';
 
 /**
@@ -21,7 +22,8 @@ export function ExercisePicker({ variantId, forPlan = false }: { variantId?: str
   const [startWeight, setStartWeight] = useState('');
   const [startError, setStartError] = useState(false);
   const handled = useRef<string | null>(null);
-  const home = !forPlan && active?.location === 'maison';
+  // Séance prévue : son lieu (version 1.63.0 ; toujours la salle avant), ou celui choisi tant qu'elle est vide.
+  const home = forPlan ? (plan ? planAtHome(plan) : pendingPlanHome()) : active?.location === 'maison';
 
   async function pick(ref: VariantRef, startKg?: number) {
     if (forPlan) return pickForPlan(ref, startKg);
@@ -52,14 +54,15 @@ export function ExercisePicker({ variantId, forPlan = false }: { variantId?: str
       navigateBack('seance-prevue');
       return;
     }
-    if (!ctxFor(id).state && !ctxFor(id).cfg.bodyweight && startKg === undefined) {
+    const ctx = ctxFor(id, home);
+    if (!ctx.state && !ctx.cfg.bodyweight && startKg === undefined) {
       setStartFor(id);
       setStartWeight('');
       setStartError(false);
       return;
     }
     const now = Date.now();
-    if (await savePlan(addToPlan(plan ?? newPlan(now, newId()), id, now, ctxFor(id).state ? undefined : startKg))) navigateBack('seance-prevue');
+    if (await savePlan(addToPlan(plan ?? newPlan(now, newId(), home), id, now, ctx.state ? undefined : startKg))) navigateBack('seance-prevue');
     else setFailed(true);
   }
 

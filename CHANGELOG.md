@@ -4,6 +4,13 @@ Ce qui a changé à chaque version de MyFitApp, de la plus récente à la plus a
 
 Les commits sans changement de numéro (documentation, tests, workflow) sont rangés sous la version en cours à ce moment-là.
 
+## 1.63.0 — 22 déc. 2026
+
+Séance prévue à la maison.
+- La préparation de la séance prévue a deux puces « Salle » / « Maison » (Salle par défaut). À la maison : récents de la maison dans l'écran d'ajout, charges et cibles du suivi de la maison, séance démarrée à la maison (chronométrée, §5.18). Avant, la séance prévue était toujours à la salle
+- Un exercice jamais fait au lieu de la séance prévue est gardé au démarrage, poids de départ à saisir (comme après « Passer à la maison ») ; avant, un exercice sans charge connue était ignoré sans rien dire
+- Accueil : « Démarrer la séance prévue · à la maison », carte « Ma séance prévue à la maison ». Plan : champ facultatif `location`, format 7 inchangé
+
 ## 1.62.3 — 22 déc. 2026
 
 - Découpage de `src/transfer/draft.ts` sans changement de comportement (règle des gros fichiers, §0), préalable au programme de la semaine (versions 1.63.0 à 1.66.0), dont l'aperçu réutilisera le choix de la variante et les synonymes appris : types du brouillon (`draftTypes.ts`), cardio (`draftCardio.ts`), rapprochement d'un exercice et de sa variante (`draftMatch.ts`, `chooseVariant` et `resolveMatch` désormais exportés), synonymes appris (`synonyms.ts`, `learnSynonym` et `libraryNames` exportés), finalisation, doublons et aperçu des statuts (`draftFinalize.ts`), contrôles (`draftProblems.ts`) ; `draft.ts` garde le brouillon depuis des notes. Seuls les chemins d'import changent ailleurs ; la liste des gros fichiers est vide

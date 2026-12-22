@@ -213,6 +213,8 @@ export interface SessionPlan {
   updatedAt: number;
   /** Dans l'ordre prévu, musculation et cardio mêlés. Un seul exemplaire par exercice-variante et par bloc. */
   items: PlanItem[];
+  /** Séance prévue à la maison (version 1.63.0) ; absent : à la salle. */
+  location?: 'maison';
 }
 
 /** Place d'un élément prévu dans l'ordre de la séance démarrée. */

@@ -12,8 +12,10 @@ import {
   itemKey,
   movePlanItem,
   newPlan,
-  plannedPerformance,
+  planAtHome,
   removeFromPlan,
+  setPlanLocation,
+  startPerformance,
   removePlanCardio,
   updatePlanCardio,
 } from '../../plan/model';
@@ -23,10 +25,12 @@ import { useEntryMemory } from '../../app/entryMemory';
 import { SheetLink } from '../SheetLink';
 import { groupColorProps } from '../groupColors';
 import { cardHint, NextTarget } from '../TargetSummary';
+import { pendingPlanHome, setPendingPlanHome } from '../planLocation';
 
 /**
- * Préparation de la prochaine séance (§5.9), au calme : exercices et cardio dans un seul ordre (réordonnable), chaque
- * exercice avec la charge et la cible que le moteur donne aujourd'hui, comme la carte en séance. Rien n'est saisi :
+ * Préparation de la prochaine séance (§5.9), au calme, à la salle ou à la maison (version 1.63.0) : exercices et cardio
+ * dans un seul ordre (réordonnable), chaque exercice avec la charge et la cible que le moteur donne aujourd'hui pour ce
+ * lieu, comme la carte en séance. Rien n'est saisi :
  * charge et cible sont recalculées au démarrage. Chaque modification est enregistrée aussitôt ; un plan vidé est supprimé.
  */
 export function PlanScreen() {
@@ -50,6 +54,15 @@ export function PlanScreen() {
     memory.confirmDelete = on;
   };
   const [failed, setFailed] = useState(false);
+  const [pending, setPending] = useState(pendingPlanHome);
+  const home = plan ? planAtHome(plan) : pending;
+
+  /** Salle ou maison : enregistré dans le plan, ou gardé jusqu'au premier élément d'un plan vide. */
+  function chooseHome(next: boolean) {
+    setPendingPlanHome(next);
+    setPending(next);
+    if (plan) void save(setPlanLocation(plan, next, now()));
+  }
 
   async function save(next: SessionPlan | null) {
     setFailed(!(await savePlan(next && !isEmptyPlan(next) ? next : null)));
@@ -89,7 +102,14 @@ export function PlanScreen() {
           Enregistrement impossible : réessaie.
         </p>
       )}
-      {!plan && <p className="muted">Ajoute les exercices de ta prochaine séance : tu la démarreras en un appui à la salle.</p>}
+      <div className="place-choice plan-place" role="group" aria-label="Lieu de la séance prévue">
+        {(['Salle', 'Maison'] as const).map((label) => (
+          <button key={label} type="button" className="chip" aria-pressed={home === (label === 'Maison')} onClick={() => chooseHome(label === 'Maison')}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {!plan && <p className="muted">Ajoute les exercices de ta prochaine séance : tu la démarreras en un appui.</p>}
 
       {items.length > 0 && (
         <ol className="plan-list" aria-label="Exercices et cardio prévus">
@@ -114,9 +134,10 @@ export function PlanScreen() {
             }
             const ref = variants.get(item.variantId);
             const name = displayName(ref);
-            const ctx = ctxFor(item.variantId);
-            const p = plannedPerformance(item, ctx);
+            const ctx = ctxFor(item.variantId, home);
+            const p = ref ? startPerformance(item, ctx) : null;
             const { hint } = p ? cardHint(ctx.state, ctx.cfg.assisted, p, ctx.cfg.seconds) : { hint: null };
+            const toEnter = !!p && p.weightKg === 0 && !ctx.cfg.bodyweight;
             return (
               <li
                 key={itemKey(item)}
@@ -145,7 +166,15 @@ export function PlanScreen() {
                         seconds={ctx.cfg.seconds}
                         perDumbbell={perDumbbell(ref)}
                         hint={hint}
-                        startLabel={ctx.cfg.bodyweight ? 'Jamais réalisé' : ctx.cfg.assisted ? 'Jamais réalisé : aide de départ' : 'Jamais réalisé : poids de départ'}
+                        startLabel={
+                          ctx.cfg.bodyweight
+                            ? 'Jamais réalisé'
+                            : toEnter
+                              ? `Jamais fait ${home ? 'à la maison' : 'à la salle'} : ${ctx.cfg.assisted ? 'aide' : 'poids'} de départ à saisir au démarrage`
+                              : ctx.cfg.assisted
+                                ? 'Jamais réalisé : aide de départ'
+                                : 'Jamais réalisé : poids de départ'
+                        }
                       />
                     ) : (
                       <p className="muted">Exercice introuvable.</p>
@@ -167,7 +196,7 @@ export function PlanScreen() {
           onCancel={() => setAddingCardio(false)}
           onSave={(block) => {
             setAddingCardio(false);
-            void save(addPlanCardio(plan ?? newPlan(now(), newId()), block, now()));
+            void save(addPlanCardio(plan ?? newPlan(now(), newId(), home), block, now()));
           }}
         />
       )}

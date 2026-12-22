@@ -65,9 +65,10 @@ export function Home() {
   );
 
   /**
-   * Séance prévue (§5.9) : exercices dans l'ordre du plan, charge et cible recalculées par le moteur maintenant ;
-   * toujours à la salle.
+   * Séance prévue (§5.9) : exercices dans l'ordre du plan, charge et cible recalculées par le moteur maintenant, au lieu
+   * du plan (salle, ou maison depuis la version 1.63.0).
    */
+  const planHome = plan?.location === 'maison';
   const planNames = plan ? plan.items.map((e) => (e.kind === 'cardio' ? formatCardio(e.block) : displayName(variants.get(e.variantId)))).join(' · ') : '';
 
   async function startPlanned() {
@@ -101,6 +102,7 @@ export function Home() {
         <>
           <button type="button" className="btn primary huge" data-home-start="" onClick={() => void startPlanned()}>
             Démarrer la séance prévue
+            {planHome && <span className="chrono-inline">à la maison</span>}
           </button>
           <button type="button" className="btn big free-session" onClick={() => void start()}>
             {home ? 'Séance libre à la maison' : 'Séance libre'}
@@ -119,9 +121,9 @@ export function Home() {
         {completeButton}
         {!active && plan && (
           // Carte « Ma séance prévue » (version 1.40.0) : tout le cadre ouvre la préparation.
-          <button type="button" className="card action-card plan-summary" aria-label={`Ma séance prévue : ${planNames}`} onClick={() => navigate('seance-prevue')}>
+          <button type="button" className="card action-card plan-summary" aria-label={`Ma séance prévue${planHome ? ' à la maison' : ''} : ${planNames}`} onClick={() => navigate('seance-prevue')}>
             <span className="action-card-text">
-              <span className="action-card-title">Ma séance prévue</span>
+              <span className="action-card-title">{planHome ? 'Ma séance prévue à la maison' : 'Ma séance prévue'}</span>
               <span className="action-card-sub plan-names" data-testid="plan-summary">
                 {planNames}
               </span>
