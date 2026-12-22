@@ -19,7 +19,7 @@ import { DEFAULT_CARDIO_MACHINES } from '../cardio/model';
 import { redefineSeedExercises } from '../library/seed';
 import { EMPTY_BODY, type BodyTracking } from '../body/model';
 import type { ActivityRecord } from '../activities/model';
-import type { SessionPlan, Session } from '../domain/types';
+import type { SessionPlan, Session, WeekProgram } from '../domain/types';
 import { migratePlan } from '../plan/model';
 import { localDate } from '../session/format';
 import type { DraftSession } from './draftTypes';
@@ -41,6 +41,7 @@ export function buildBackup(
     settings?: Record<string, unknown>;
     activities?: readonly ActivityRecord[];
     plan?: SessionPlan | null;
+    program?: WeekProgram | null;
   },
   now: number,
 ): Backup {
@@ -54,6 +55,7 @@ export function buildBackup(
     bodyTracking: data.bodyTracking ?? EMPTY_BODY,
     activities: [...(data.activities ?? [])],
     plan: data.plan ?? null,
+    ...(data.program ? { program: data.program } : {}),
   };
 }
 

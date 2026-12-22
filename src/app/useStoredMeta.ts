@@ -3,7 +3,7 @@
  * actions, pour `AppProvider` (`src/app/store.tsx`). Découpage de la version 1.48.2, sans changement de comportement.
  */
 import { useCallback, useMemo, useRef, useState, type MutableRefObject } from 'react';
-import type { CardioMachine, SessionPlan } from '../domain/types';
+import type { CardioMachine, SessionPlan, WeekProgram } from '../domain/types';
 import { CARDIO_MACHINES_VERSION, sanitizeCardioMachines } from '../cardio/model';
 import { DEFAULT_RECAP_SETTINGS, type WeeklyRecapSettings } from '../analysis/weekly';
 import { periodKey, type ReportPeriod } from '../analysis/reportPeriod';
@@ -35,6 +35,8 @@ export function useStoredMeta(writeMeta: WriteMeta, localChanges: MutableRefObje
   const [activities, setActivitiesState] = useState<ActivityRecord[]>([]);
   const activitiesRef = useRef<ActivityRecord[]>([]);
   const [storedPlan, setStoredPlan] = useState<SessionPlan | null>(null);
+  const [program, setProgramState] = useState<WeekProgram | null>(null);
+  const [programPrevious, setProgramPrevious] = useState<WeekProgram | null>(null);
 
   /**
    * Applique ce qui vient d'être lu dans la base, hors séances et bibliothèque (réglages, activités, séance prévue,
@@ -60,15 +62,18 @@ export function useStoredMeta(writeMeta: WriteMeta, localChanges: MutableRefObje
     activitiesRef.current = stored.activities;
     setActivitiesState(keep(stored.activities));
     setStoredPlan(keep(stored.plan));
+    setProgramState(keep(stored.program));
+    setProgramPrevious(keep(stored.programPrevious));
   }, []);
 
   /** Après un import en une transaction : activités et séance prévue déjà enregistrées. */
-  const applyImportedMeta = useCallback((next: { activities?: readonly ActivityRecord[]; plan?: SessionPlan | null }) => {
+  const applyImportedMeta = useCallback((next: { activities?: readonly ActivityRecord[]; plan?: SessionPlan | null; program?: WeekProgram | null }) => {
     if (next.activities) {
       activitiesRef.current = [...next.activities];
       setActivitiesState(activitiesRef.current);
     }
     if (next.plan !== undefined) setStoredPlan(next.plan);
+    if (next.program !== undefined) setProgramState(next.program);
   }, []);
 
   const setRecapSettings = useCallback(
@@ -128,6 +133,16 @@ export function useStoredMeta(writeMeta: WriteMeta, localChanges: MutableRefObje
   );
 
   const savePlan = useCallback((next: SessionPlan | null) => writeMeta([['plan', next]], () => setStoredPlan(next)), [writeMeta]);
+
+  /** Programme de la semaine (version 1.64.0) ; `previous` : nouveau collage, l'ancien gardé (un seul). */
+  const saveProgram = useCallback(
+    (next: WeekProgram | null, previous?: WeekProgram | null) =>
+      writeMeta(previous !== undefined ? [['program', next], ['programPrevious', previous]] : [['program', next]], () => {
+        setProgramState(next);
+        if (previous !== undefined) setProgramPrevious(previous);
+      }),
+    [writeMeta],
+  );
 
   const markReportSeen = useCallback(
     async (period: ReportPeriod): Promise<void> => {
@@ -231,6 +246,9 @@ export function useStoredMeta(writeMeta: WriteMeta, localChanges: MutableRefObje
       addActivity,
       removeActivity,
       savePlan,
+      program,
+      programPrevious,
+      saveProgram,
       cardioMachines,
       setCardioMachines,
       generalSettings,

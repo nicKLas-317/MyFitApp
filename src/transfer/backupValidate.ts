@@ -1,9 +1,10 @@
 /** Validation stricte d'une sauvegarde native (version 1.55.1 : découpé de backup.ts, sans changement de comportement). */
-import type { Exercise, MuscleGroup, Session } from '../domain/types';
+import type { Exercise, MuscleGroup, Session, WeekProgram } from '../domain/types';
 import { cardioBlockErrors } from '../cardio/model';
 import { isValidHeight, isValidWeighIn } from '../body/model';
 import { activityErrors } from '../activities/model';
 import { legacyPlanErrors, migratePlan, planErrors, planExercises, planOriginErrors } from '../plan/model';
+import { programErrors, programVariantIds } from '../plan/program';
 import { isIsoDate } from '../session/format';
 import { HOME_MINUTES_MAX } from '../session/homeDuration';
 import { isFeeling } from './feelings';
@@ -154,6 +155,7 @@ export function validateBackup(data: Obj): string[] {
   if (data.plan !== undefined && data.plan !== null) {
     errors.push(...(isInt(data.schemaVersion) && data.schemaVersion < 5 ? legacyPlanErrors(data.plan) : planErrors(data.plan)));
   }
+  if (data.program !== undefined) errors.push(...programErrors(data.program));
   if (errors.length > 0) return errors;
 
   // Cohérence : identifiants uniques, séances rattachées à des variantes existantes.
@@ -193,6 +195,9 @@ export function validateBackup(data: Obj): string[] {
   const plan = migratePlan(data.plan);
   for (const e of plan ? planExercises(plan) : []) {
     if (!variantIds.has(e.variantId)) errors.push(`Séance prévue : exercice inconnu ${e.variantId}.`);
+  }
+  for (const id of data.program !== undefined ? new Set(programVariantIds(data.program as WeekProgram)) : []) {
+    if (!variantIds.has(id)) errors.push(`Programme de la semaine : exercice inconnu ${id}.`);
   }
   return errors;
 }

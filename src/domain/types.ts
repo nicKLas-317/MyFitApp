@@ -195,6 +195,8 @@ export interface PlanExercise {
   variantId: string;
   /** Poids de départ d'un exercice jamais réalisé, saisi à la préparation ; ignoré dès qu'il a un historique. */
   startWeightKg?: number;
+  /** Séries prévues par un programme de la semaine (version 1.64.0), quand elles diffèrent du standard. */
+  sets?: number;
 }
 
 /** Cardio d'une séance prévue, à valider en un appui pendant la séance. */
@@ -215,6 +217,31 @@ export interface SessionPlan {
   items: PlanItem[];
   /** Séance prévue à la maison (version 1.63.0) ; absent : à la salle. */
   location?: 'maison';
+}
+
+/**
+ * Séance d'un programme de la semaine (version 1.64.0) : une séance prévue de plus, avec son titre, sa note et ses
+ * activités dont la veille l'écarte de la proposition. Démarrée, elle est l'origine de la séance (`fromPlan.planId`) ;
+ * faite quand cette séance est terminée avec au moins une série ou un cardio.
+ */
+export interface ProgramSession extends SessionPlan {
+  title: string;
+  note?: string;
+  /** « Pas le lendemain du badminton » : noms d'activités. */
+  notAfter?: string[];
+  /** Éléments tels que collés (avant toute modification), pour l'export pour le coach. */
+  pasted: PlanItem[];
+}
+
+/** Programme de la semaine collé (version 1.64.0) : séances dans l'ordre de priorité, sans jour. */
+export interface WeekProgram {
+  id: string;
+  title?: string;
+  pastedAt: number;
+  updatedAt: number;
+  sessions: ProgramSession[];
+  /** Programme remplacé par un nouveau collage (gardé, un seul, pour l'export pour le coach). */
+  replacedAt?: number;
 }
 
 /** Place d'un élément prévu dans l'ordre de la séance démarrée. */

@@ -5,6 +5,7 @@ import { completableSession, completeLabel, elapsedMs, newId, reopenSession, sta
 import { displayName } from '../../library/catalog';
 import { formatCardio } from '../../cardio/model';
 import { startFromPlan } from '../../plan/model';
+import { doneCount } from '../../plan/program';
 import { formatDuration } from '../../session/format';
 import { backupReminderDelay, needsBackupReminder } from '../../transfer/backupReminder';
 import { useBody } from '../../body/store';
@@ -17,7 +18,7 @@ import { JointAlerts } from '../JointAlerts';
 import { WeekSuggestionCard } from '../WeekSuggestion';
 
 export function Home() {
-  const { active, commit, sessions, exercises, variants, ctxFor, plan, lastExportAt, markExported, generalSettings, activities, persist } = useApp();
+  const { active, commit, sessions, exercises, variants, ctxFor, plan, program, lastExportAt, markExported, generalSettings, activities, persist } = useApp();
   const now = useNow();
   // Version 1.56.0 : 7 jours au lieu de 14 quand le navigateur n'a pas accordé le stockage persistant (§12).
   const unprotected = persist === 'denied' || persist === 'unsupported';
@@ -28,7 +29,7 @@ export function Home() {
 
   async function exportNow() {
     const bodyTracking = (await body.snapshot()) ?? undefined;
-    await markExported(downloadBackup({ sessions, exercises, bodyTracking, settings: generalSettings, activities, plan }));
+    await markExported(downloadBackup({ sessions, exercises, bodyTracking, settings: generalSettings, activities, plan, program }));
   }
 
   async function start() {
@@ -70,6 +71,8 @@ export function Home() {
    */
   const planHome = plan?.location === 'maison';
   const planNames = plan ? plan.items.map((e) => (e.kind === 'cardio' ? formatCardio(e.block) : displayName(variants.get(e.variantId)))).join(' · ') : '';
+
+  const programDone = program ? doneCount(program, sessions) : 0;
 
   async function startPlanned() {
     if (!plan) return;
@@ -133,6 +136,20 @@ export function Home() {
             </span>
           </button>
         )}
+        {!active && program && (
+          // Programme de la semaine (version 1.64.0) : tout le cadre ouvre ses séances.
+          <button type="button" className="card action-card program-summary" onClick={() => navigate('programme')}>
+            <span className="action-card-text">
+              <span className="action-card-title">Programme de la semaine</span>
+              <span className="action-card-sub" data-testid="program-summary">
+                {programDone === program.sessions.length ? 'Programme terminé' : `${programDone} ${programDone > 1 ? 'faites' : 'faite'} sur ${program.sessions.length}`}
+              </span>
+            </span>
+            <span className="action-card-chevron" aria-hidden="true">
+              ›
+            </span>
+          </button>
+        )}
         {/* Séance pour compléter la semaine (version 1.39.0) : à côté de la séance prévue, jamais à sa place. */}
         <WeekSuggestionCard />
         <ActivityEntry
@@ -145,6 +162,12 @@ export function Home() {
             )
           }
         />
+        {!active && !program && (
+          // Sur sa propre ligne : la rangée « Préparer ma prochaine séance » / « + Activité » ne change pas (§3.7).
+          <button type="button" className="btn paste-program" onClick={() => navigate('programme', 'coller')}>
+            Coller le programme de la semaine
+          </button>
+        )}
       </div>
       {remind && (
         <div className="banner info reminder" role="status">

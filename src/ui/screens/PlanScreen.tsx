@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { SessionPlan } from '../../domain/types';
 import { useApp } from '../../app/store';
-import { navigate } from '../../app/hooks';
+import { navigate, navigateBack } from '../../app/hooks';
 import { displayName } from '../../library/catalog';
 import { perDumbbell } from '../../library/search';
 import { newId } from '../../session/ops';
@@ -15,6 +15,7 @@ import {
   planAtHome,
   removeFromPlan,
   setPlanLocation,
+  startFromPlan,
   startPerformance,
   removePlanCardio,
   updatePlanCardio,
@@ -26,6 +27,9 @@ import { SheetLink } from '../SheetLink';
 import { groupColorProps } from '../groupColors';
 import { cardHint, NextTarget } from '../TargetSummary';
 import { pendingPlanHome, setPendingPlanHome } from '../planLocation';
+import { usePlanTarget } from '../planTarget';
+import { programSessionDone } from '../../plan/program';
+import { ProgramSessionInfo } from '../ProgramSessionInfo';
 
 /**
  * Préparation de la prochaine séance (§5.9), au calme, à la salle ou à la maison (version 1.63.0) : exercices et cardio
@@ -33,10 +37,13 @@ import { pendingPlanHome, setPendingPlanHome } from '../planLocation';
  * lieu, comme la carte en séance. Rien n'est saisi :
  * charge et cible sont recalculées au démarrage. Chaque modification est enregistrée aussitôt ; un plan vidé est supprimé.
  */
-export function PlanScreen() {
-  const { plan, savePlan, variants, ctxFor, cardioMachines } = useApp();
+export function PlanScreen({ programSessionId }: { programSessionId?: string } = {}) {
+  const { variants, ctxFor, cardioMachines, active, sessions, commit } = useApp();
+  // Séance prévue, ou séance du programme de la semaine (version 1.64.0).
+  const target = usePlanTarget(programSessionId);
+  const { plan, programSession: ps } = target;
   // Saisie en cours (cardio ajouté ou corrigé, suppression à confirmer), retrouvée au retour d'une fiche (version 1.48.0).
-  const memory = useEntryMemory('seance-prevue', () => ({
+  const memory = useEntryMemory(ps ? `programme-${ps.id}` : 'seance-prevue', () => ({
     adding: false,
     cardio: { current: null } as CardioFormMemory,
     edit: { editing: null, form: { current: null } } as CardioEditMemory,
@@ -56,6 +63,7 @@ export function PlanScreen() {
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(pendingPlanHome);
   const home = plan ? planAtHome(plan) : pending;
+  const done = ps ? programSessionDone(ps, sessions) : [];
 
   /** Salle ou maison : enregistré dans le plan, ou gardé jusqu'au premier élément d'un plan vide. */
   function chooseHome(next: boolean) {
@@ -65,7 +73,33 @@ export function PlanScreen() {
   }
 
   async function save(next: SessionPlan | null) {
-    setFailed(!(await savePlan(next && !isEmptyPlan(next) ? next : null)));
+    // Une séance du programme vidée reste dans le programme ; une séance prévue vidée est supprimée.
+    setFailed(!(await target.save(ps ? next : next && !isEmptyPlan(next) ? next : null)));
+  }
+
+  /** Séance du programme : démarrée comme la séance prévue (§5.9), à son lieu ; elle est faite une fois terminée. */
+  async function startProgramSession() {
+    if (!ps) return;
+    const available = (id: string) => {
+      const ref = variants.get(id);
+      return !!ref && !ref.exercise.archived && !ref.variant.archived;
+    };
+    await commit(startFromPlan(ps, ctxFor, available, Date.now(), newId()));
+    navigate('seance');
+  }
+
+  if (target.missing) {
+    return (
+      <main className="screen tab-screen plan-screen">
+        <header className="simple-header">
+          <a href="#/programme" className="back" aria-label="Programme de la semaine">
+            ‹
+          </a>
+          <h1>Programme</h1>
+        </header>
+        <p className="empty">Cette séance n’est plus dans le programme.</p>
+      </main>
+    );
   }
 
   const now = () => Date.now();
@@ -92,17 +126,18 @@ export function PlanScreen() {
   return (
     <main className="screen tab-screen plan-screen">
       <header className="simple-header">
-        <a href="#/" className="back" aria-label="Accueil">
+        <a href={ps ? '#/programme' : '#/'} className="back" aria-label={ps ? 'Programme de la semaine' : 'Accueil'}>
           ‹
         </a>
-        <h1>Séance prévue</h1>
+        <h1>{ps ? ps.title : 'Séance prévue'}</h1>
       </header>
+      {ps && <ProgramSessionInfo ps={ps} done={done} />}
       {failed && (
         <p className="field-error" role="alert">
           Enregistrement impossible : réessaie.
         </p>
       )}
-      <div className="place-choice plan-place" role="group" aria-label="Lieu de la séance prévue">
+      <div className="place-choice plan-place" role="group" aria-label={ps ? 'Lieu de la séance' : 'Lieu de la séance prévue'}>
         {(['Salle', 'Maison'] as const).map((label) => (
           <button key={label} type="button" className="chip" aria-pressed={home === (label === 'Maison')} onClick={() => chooseHome(label === 'Maison')}>
             {label}
@@ -123,7 +158,7 @@ export function PlanScreen() {
                   className="plan-item"
                   machines={cardioMachines}
                   newId={newId}
-                  removeQuestion="Retirer ce cardio de la séance prévue ?"
+                  removeQuestion={ps ? 'Retirer ce cardio de la séance ?' : 'Retirer ce cardio de la séance prévue ?'}
                   editMemory={memory.edit}
                   onSave={(block) => void save(plan && updatePlanCardio(plan, block, now()))}
                   onRemove={(block) => void save(plan && removePlanCardio(plan, block.id, now()))}
@@ -153,7 +188,7 @@ export function PlanScreen() {
                     label={name}
                     actions={[
                       { label: 'Voir la fiche de l’exercice', href: `#/exercice/${encodeURIComponent(item.variantId)}` },
-                      { label: 'Retirer de la séance prévue', danger: true, onSelect: () => void save(plan && removeFromPlan(plan, item.variantId, now())) },
+                      { label: ps ? 'Retirer de la séance' : 'Retirer de la séance prévue', danger: true, onSelect: () => void save(plan && removeFromPlan(plan, item.variantId, now())) },
                     ]}
                   />
                 </div>
@@ -202,7 +237,7 @@ export function PlanScreen() {
       )}
 
       <div className="row plan-actions">
-        <button type="button" className="btn primary" onClick={() => navigate('seance-prevue', 'ajouter')}>
+        <button type="button" className={ps ? 'btn' : 'btn primary'} onClick={() => navigate(...target.route, 'ajouter')}>
           + Exercice
         </button>
         {!addingCardio && (
@@ -212,19 +247,33 @@ export function PlanScreen() {
         )}
       </div>
 
+      {ps && items.length > 0 && (
+        // Version 1.64.0 : démarrée en un appui ; pendant une séance en cours, seulement la reprendre.
+        active ? (
+          <a className="btn big program-start" href="#/seance">
+            Reprendre la séance en cours
+          </a>
+        ) : (
+          <button type="button" className="btn primary big program-start" onClick={() => void startProgramSession()}>
+            {done.length > 0 ? 'Refaire cette séance' : 'Démarrer cette séance'}
+          </button>
+        )
+      )}
+
       {plan &&
         (confirmDelete ? (
           <ConfirmRemove
-            question="Supprimer la séance prévue ?"
+            question={ps ? 'Retirer cette séance du programme ?' : 'Supprimer la séance prévue ?'}
             onCancel={() => setConfirmDelete(false)}
             onConfirm={() => {
               setConfirmDelete(false);
               void save(null);
+              if (ps) navigateBack('programme');
             }}
           />
         ) : (
           <button type="button" className="link danger" onClick={() => setConfirmDelete(true)}>
-            Supprimer la séance prévue
+            {ps ? 'Retirer cette séance du programme' : 'Supprimer la séance prévue'}
           </button>
         ))}
     </main>

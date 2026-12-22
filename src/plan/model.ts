@@ -7,7 +7,7 @@
  */
 import type { CardioBlock, Performance, PlanCardio, PlanExercise, PlanItem, PlanOrigin, PlanStep, Session, SessionPlan } from '../domain/types';
 import { cardioBlockErrors, cardioOf } from '../cardio/model';
-import { newPerformance, startSession, type VariantContext } from '../session/ops';
+import { MAX_PLANNED_SETS, newPerformance, startSession, type VariantContext } from '../session/ops';
 import { startTarget } from '../engine';
 
 export function newPlan(now: number, id: string, home = false): SessionPlan {
@@ -48,19 +48,19 @@ export function inPlan(plan: SessionPlan | null, variantId: string): boolean {
 }
 
 /** Ajoute un exercice à la fin du plan ; déjà prévu, le plan est inchangé. */
-export function addToPlan(plan: SessionPlan, variantId: string, now: number, startWeightKg?: number): SessionPlan {
+export function addToPlan<P extends SessionPlan>(plan: P, variantId: string, now: number, startWeightKg?: number): P {
   if (inPlan(plan, variantId)) return plan;
   const item: PlanExercise = startWeightKg !== undefined ? { kind: 'exercise', variantId, startWeightKg } : { kind: 'exercise', variantId };
   return { ...plan, items: [...plan.items, item], updatedAt: now };
 }
 
-export function removeFromPlan(plan: SessionPlan, variantId: string, now: number): SessionPlan {
+export function removeFromPlan<P extends SessionPlan>(plan: P, variantId: string, now: number): P {
   const items = plan.items.filter((e) => !(isExercise(e) && e.variantId === variantId));
   return items.length === plan.items.length ? plan : { ...plan, items, updatedAt: now };
 }
 
 /** Déplace un élément (exercice ou cardio, désigné par sa clé) d'un rang vers le haut (−1) ou vers le bas (+1). */
-export function movePlanItem(plan: SessionPlan, key: string, delta: -1 | 1, now: number): SessionPlan {
+export function movePlanItem<P extends SessionPlan>(plan: P, key: string, delta: -1 | 1, now: number): P {
   const from = plan.items.findIndex((e) => itemKey(e) === key);
   const to = from + delta;
   if (from < 0 || to < 0 || to >= plan.items.length) return plan;
@@ -70,16 +70,16 @@ export function movePlanItem(plan: SessionPlan, key: string, delta: -1 | 1, now:
 }
 
 /** Ajoute un bloc de cardio à la fin du plan. */
-export function addPlanCardio(plan: SessionPlan, block: CardioBlock, now: number): SessionPlan {
+export function addPlanCardio<P extends SessionPlan>(plan: P, block: CardioBlock, now: number): P {
   return { ...plan, items: [...plan.items, { kind: 'cardio', block }], updatedAt: now };
 }
 
 /** Corrige un bloc de cardio prévu, à sa place. */
-export function updatePlanCardio(plan: SessionPlan, block: CardioBlock, now: number): SessionPlan {
+export function updatePlanCardio<P extends SessionPlan>(plan: P, block: CardioBlock, now: number): P {
   return { ...plan, items: plan.items.map((e) => (isCardio(e) && e.block.id === block.id ? { kind: 'cardio', block } : e)), updatedAt: now };
 }
 
-export function removePlanCardio(plan: SessionPlan, id: string, now: number): SessionPlan {
+export function removePlanCardio<P extends SessionPlan>(plan: P, id: string, now: number): P {
   return { ...plan, items: plan.items.filter((e) => !(isCardio(e) && e.block.id === id)), updatedAt: now };
 }
 
@@ -92,7 +92,12 @@ export function isEmptyPlan(plan: SessionPlan): boolean {
  * de départ), cible attendue, séries standard. Null sans charge connue.
  */
 export function plannedPerformance(item: Omit<PlanExercise, 'kind'>, ctx: VariantContext): Performance | null {
-  return newPerformance(item.variantId, ctx, item.startWeightKg);
+  return newPerformance(item.variantId, withSets(item, ctx), item.startWeightKg);
+}
+
+/** Séries prévues par un programme (version 1.64.0) à la place du standard. */
+function withSets(item: Pick<PlanExercise, 'sets'>, ctx: VariantContext): VariantContext {
+  return item.sets !== undefined ? { ...ctx, cfg: { ...ctx.cfg, sets: item.sets } } : ctx;
 }
 
 /**
@@ -106,7 +111,7 @@ export function startPerformance(item: Omit<PlanExercise, 'kind'>, ctx: VariantC
       variantId: item.variantId,
       weightKg: 0,
       targetReps: startTarget(ctx.cfg),
-      plannedSets: ctx.cfg.sets,
+      plannedSets: item.sets ?? ctx.cfg.sets,
       reps: [],
       feeling: 'inconnu',
     }
@@ -307,6 +312,7 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 function planExerciseErrors(item: Record<string, unknown> | null, path: string): string[] {
   if (typeof item !== 'object' || item === null || typeof item.variantId !== 'string' || !item.variantId) return [`${path} invalide.`];
   if (item.startWeightKg !== undefined && !(isNum(item.startWeightKg) && item.startWeightKg > 0)) return [`${path}.startWeightKg invalide.`];
+  if (item.sets !== undefined && !(Number.isInteger(item.sets) && (item.sets as number) >= 1 && (item.sets as number) <= MAX_PLANNED_SETS)) return [`${path}.sets invalide.`];
   return [];
 }
 

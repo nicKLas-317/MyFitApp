@@ -1299,6 +1299,79 @@ test.describe('Ergonomie de la saisie et harmonisation du style', () => {
     }
   });
 
+  test('225. Programme de la semaine : collage, aperçu à vérifier, programme, séance du programme, accueil', async ({ page }) => {
+    // Version 1.64.0.
+    test.setTimeout(120_000);
+    await page.clock.setFixedTime(new Date('2026-12-21T10:00:00'));
+    await page.goto('./');
+    await expect(page.getByRole('heading', { name: 'MyFitApp' })).toBeVisible();
+    const text = [
+      'PROGRAMME · semaine du 21 déc.',
+      'SÉANCE 1 · Salle · Pectoraux, triceps, épaules',
+      'Note : si 1 h dispo, 10 min de vélo elliptique en plus',
+      '- Pec deck',
+      '- Chest press · 2 séries',
+      '- Tirage poitrine prise neutre',
+      '- Hip thrust',
+      '- Stepper 15 min',
+      '- Tapis incliné 20 min',
+      'SÉANCE 2 · Épaules',
+      'Pas le lendemain du badminton',
+      '- Élévations latérales',
+      '- Tirage horizontal machine (appui pectoral) — Prise moyenne',
+    ].join('\n');
+    for (const [width, scale] of SIZES_225) {
+      await page.setViewportSize({ width, height: 800 });
+      const size = `à ${width} px${scale > 1 ? ', texte à 115 %' : ''}`;
+      await page.goto('./#/plus');
+      await page.goto('./#/programme/coller');
+      await expect(page.getByRole('heading', { name: 'Coller le programme' })).toBeVisible();
+      const restore = scale > 1 ? await largeText(page) : null;
+      await page.getByLabel('Ou colle le texte ici').fill(text);
+      await toTop(page);
+      await expectClean(page, `Coller le programme ${size}`, scale);
+      await page.getByRole('button', { name: 'Lire le programme' }).click();
+      await toTop(page);
+      await expectClean(page, `Aperçu du programme ${size}`, scale);
+      await page.getByRole('button', { name: 'Modifier le texte' }).click();
+      await restore?.();
+    }
+    // Enregistré : chaque point tranché.
+    await page.getByRole('button', { name: 'Lire le programme' }).click();
+    const s1 = page.getByRole('region', { name: 'Séance 1' });
+    await s1.getByRole('button', { name: /^Prendre : / }).first().click();
+    await s1.getByRole('button', { name: 'Retirer' }).first().click();
+    await s1.getByRole('button', { name: 'Vélo', exact: true }).click();
+    await s1.getByRole('button', { name: 'Haute' }).click();
+    const s2 = page.getByRole('region', { name: 'Séance 2' });
+    await s2.getByRole('button', { name: 'Élévations latérales haltères' }).click();
+    await s2.getByRole('button', { name: 'Salle' }).click();
+    await page.getByRole('button', { name: 'Enregistrer le programme' }).click();
+    await expect(page.getByTestId('program-progress')).toBeVisible();
+    for (const [width, scale] of SIZES_225) {
+      await page.setViewportSize({ width, height: 800 });
+      const size = `à ${width} px${scale > 1 ? ', texte à 115 %' : ''}`;
+      await page.goto('./#/plus');
+      await page.goto('./#/programme');
+      await expect(page.getByTestId('program-progress')).toBeVisible();
+      const restore = scale > 1 ? await largeText(page) : null;
+      await toTop(page);
+      await expectClean(page, `Programme de la semaine ${size}`, scale);
+      await page.locator('[data-program-session]').first().click();
+      await expect(page.getByRole('button', { name: 'Démarrer cette séance' })).toBeVisible();
+      await toTop(page);
+      await expectClean(page, `Séance du programme ${size}`, scale);
+      await page.getByRole('button', { name: 'Retirer cette séance du programme' }).click();
+      await toTop(page);
+      await expectClean(page, `Séance du programme, retrait à confirmer ${size}`, scale);
+      await page.goto('./#/');
+      await expect(page.getByRole('button', { name: /^Programme de la semaine/ })).toBeVisible();
+      await toTop(page);
+      await expectClean(page, `Accueil avec le programme ${size}`, scale);
+      await restore?.();
+    }
+  });
+
   test('226. Couleurs des cadres : neutres partout, sauf ce qui concerne un groupe ; Mon poids en simple liste', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-10-22T19:30:00'));
     await seed(page, simulatedHistory('2026-10-19'));

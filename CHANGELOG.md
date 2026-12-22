@@ -4,6 +4,14 @@ Ce qui a changé à chaque version de MyFitApp, de la plus récente à la plus a
 
 Les commits sans changement de numéro (documentation, tests, workflow) sont rangés sous la version en cours à ce moment-là.
 
+## 1.64.0 — 22 déc. 2026
+
+Programme de la semaine (§5.20).
+- Collé depuis le texte de Claude (« Coller » ou zone de texte) : séances dans l'ordre de priorité, salle et maison, sans jour, avec titre, note, « Pas le lendemain du … », séries différentes du standard et cardio ; mise en forme perdue au copier tolérée
+- Aperçu : reconnu, à vérifier (le plus proche proposé : « Prendre », « Choisir un autre », « Retirer »), nom qui hésite, machine, inclinaison, lieu ; avertissements (séries, machine à la maison, double) ; rien d'enregistré avant « Enregistrer le programme » / « Remplacer le programme en cours » ; choix appris comme synonymes
+- Écran du programme (faite ou non, « 1 faite sur 8 ») ; séance du programme préparée comme la séance prévue et démarrée en un appui, faite une fois terminée ; programme précédent gardé (un seul)
+- Accueil : « Coller le programme de la semaine », puis la carte « Programme de la semaine ». Sauvegarde : champ facultatif `program`, format 7 inchangé
+
 ## 1.63.0 — 22 déc. 2026
 
 Séance prévue à la maison.

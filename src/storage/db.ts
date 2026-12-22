@@ -122,6 +122,8 @@ export class Repository {
     activities?: readonly unknown[];
     /** Séance prévue après l'import (null : aucune) ; absente : inchangée. */
     plan?: unknown;
+    /** Programme de la semaine après l'import (version 1.64.0) ; absent : inchangé. */
+    program?: unknown;
     replace?: boolean;
   }): Promise<void> {
     const tx = this.db.transaction(['sessions', 'exercises', 'meta'], 'readwrite', STRICT);
@@ -134,6 +136,7 @@ export class Repository {
       for (const s of data.sessions) writes.push(sessions.put(s));
       if (data.activities) writes.push(tx.objectStore('meta').put([...data.activities], 'activities'));
       if (data.plan !== undefined) writes.push(tx.objectStore('meta').put(data.plan, 'plan'));
+      if (data.program !== undefined) writes.push(tx.objectStore('meta').put(data.program, 'program'));
     } catch (error) {
       abortQuietly(tx, writes);
       throw error;

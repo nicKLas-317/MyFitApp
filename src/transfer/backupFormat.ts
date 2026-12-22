@@ -2,7 +2,7 @@
  * Format de la sauvegarde complète (§11.10) : identifiant de l'appli, version du format et contenu
  * (version 1.55.1 : découpé de backup.ts, sans changement de comportement).
  */
-import type { Exercise, Session, SessionPlan } from '../domain/types';
+import type { Exercise, Session, SessionPlan, WeekProgram } from '../domain/types';
 import type { ActivityRecord } from '../activities/model';
 import type { BodyTracking } from '../body/model';
 
@@ -24,4 +24,9 @@ export interface Backup {
   activities: ActivityRecord[];
   /** Séance prévue (§5.9), null sans plan ; absente d'une sauvegarde antérieure à la version 1.23.0. */
   plan: SessionPlan | null;
+  /**
+   * Programme de la semaine (version 1.64.0), champ facultatif : absent d'une sauvegarde antérieure, ou sans
+   * programme. Format `schemaVersion` 7 inchangé. Le programme précédent reste sur l'appareil.
+   */
+  program?: WeekProgram;
 }

@@ -27,6 +27,8 @@ import { GroupProgress, groupOfSegment } from './ui/screens/GroupProgress';
 import { Recap } from './ui/screens/Recap';
 import { SessionScreen } from './ui/screens/SessionScreen';
 import { PlanScreen } from './ui/screens/PlanScreen';
+import { ProgramScreen } from './ui/screens/ProgramScreen';
+import { ProgramPaste } from './ui/screens/ProgramPaste';
 import { SuggestionScreen } from './ui/screens/SuggestionScreen';
 import { Settings } from './ui/screens/Settings';
 
@@ -69,6 +71,11 @@ function Screen({ page, param, extra }: { page: string; param: string | undefine
       if (param === 'ajouter') return <ExercisePicker key={`prevue-${extra ?? ''}`} variantId={extra} forPlan />;
       // Séance pour compléter la semaine (version 1.39.0).
       return param === 'suggestion' ? <SuggestionScreen /> : <PlanScreen />;
+    case 'programme':
+      // Programme de la semaine (version 1.64.0).
+      if (param === 'coller') return <ProgramPaste />;
+      if (param && extra === 'ajouter') return <ExercisePicker key={`programme-${param}`} forPlan programSessionId={param} />;
+      return param ? <PlanScreen key={`programme-${param}`} programSessionId={param} /> : <ProgramScreen />;
     case 'ajouter':
       return <ExercisePicker key={param ?? ''} variantId={param} />;
     case 'bibliotheque':

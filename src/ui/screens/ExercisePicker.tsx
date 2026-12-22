@@ -5,8 +5,8 @@ import type { VariantRef } from '../../library/catalog';
 import { addExercise, checkWeight, findPerformance, newId } from '../../session/ops';
 import { kgUnit } from '../../session/format';
 import { perDumbbell } from '../../library/search';
-import { addToPlan, inPlan, newPlan, planAtHome } from '../../plan/model';
-import { pendingPlanHome } from '../planLocation';
+import { addToPlan, inPlan, newPlan } from '../../plan/model';
+import { usePlanTarget } from '../planTarget';
 import { ExerciseBrowser } from '../library/ExerciseBrowser';
 
 /**
@@ -14,8 +14,11 @@ import { ExerciseBrowser } from '../library/ExerciseBrowser';
  * `variantId` (route `#/ajouter/<id>`) ajoute directement cet exercice, poids de départ demandé si besoin.
  * `forPlan` : même écran pour la séance prévue (§5.9, route `#/seance-prevue/ajouter`).
  */
-export function ExercisePicker({ variantId, forPlan = false }: { variantId?: string; forPlan?: boolean }) {
-  const { active, variants, ctxFor, commit, plan, savePlan } = useApp();
+export function ExercisePicker({ variantId, forPlan = false, programSessionId }: { variantId?: string; forPlan?: boolean; programSessionId?: string }) {
+  const { active, variants, ctxFor, commit } = useApp();
+  // Séance prévue, ou séance du programme de la semaine (version 1.64.0).
+  const target = usePlanTarget(programSessionId);
+  const { plan, save: savePlan } = target;
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState('');
   const [startFor, setStartFor] = useState<string | null>(null);
@@ -23,7 +26,7 @@ export function ExercisePicker({ variantId, forPlan = false }: { variantId?: str
   const [startError, setStartError] = useState(false);
   const handled = useRef<string | null>(null);
   // Séance prévue : son lieu (version 1.63.0 ; toujours la salle avant), ou celui choisi tant qu'elle est vide.
-  const home = forPlan ? (plan ? planAtHome(plan) : pendingPlanHome()) : active?.location === 'maison';
+  const home = forPlan ? target.home : active?.location === 'maison';
 
   async function pick(ref: VariantRef, startKg?: number) {
     if (forPlan) return pickForPlan(ref, startKg);
@@ -51,7 +54,7 @@ export function ExercisePicker({ variantId, forPlan = false }: { variantId?: str
   async function pickForPlan(ref: VariantRef, startKg?: number) {
     const id = ref.variant.id;
     if (inPlan(plan, id)) {
-      navigateBack('seance-prevue');
+      navigateBack(...target.route);
       return;
     }
     const ctx = ctxFor(id, home);
@@ -62,7 +65,7 @@ export function ExercisePicker({ variantId, forPlan = false }: { variantId?: str
       return;
     }
     const now = Date.now();
-    if (await savePlan(addToPlan(plan ?? newPlan(now, newId(), home), id, now, ctx.state ? undefined : startKg))) navigateBack('seance-prevue');
+    if (await savePlan(addToPlan(plan ?? newPlan(now, newId(), home), id, now, ctx.state ? undefined : startKg))) navigateBack(...target.route);
     else setFailed(true);
   }
 
@@ -133,7 +136,7 @@ export function ExercisePicker({ variantId, forPlan = false }: { variantId?: str
   return (
     <main className="screen picker">
       <header className="picker-header">
-        <a href={forPlan ? '#/seance-prevue' : '#/seance'} className="back" aria-label={forPlan ? 'Retour à la séance prévue' : 'Retour à la séance'}>
+        <a href={forPlan ? `#/${target.route.map(encodeURIComponent).join('/')}` : '#/seance'} className="back" aria-label={forPlan ? 'Retour à la séance prévue' : 'Retour à la séance'}>
           ‹
         </a>
         <input
@@ -169,7 +172,7 @@ export function ExercisePicker({ variantId, forPlan = false }: { variantId?: str
           note={(ref) =>
             forPlan ? (inPlan(plan, ref.variant.id) ? 'déjà prévu' : null) : active && findPerformance(active, ref.variant.id) ? 'dans la séance' : null
           }
-          createHref={(q) => `#/nouvel-exercice/${encodeURIComponent(q)}/${forPlan ? 'prevue' : 'seance'}`}
+          createHref={(q) => (programSessionId ? `#/nouvel-exercice/${encodeURIComponent(q)}` : `#/nouvel-exercice/${encodeURIComponent(q)}/${forPlan ? 'prevue' : 'seance'}`)}
           home={home}
           pickerOrder
         />

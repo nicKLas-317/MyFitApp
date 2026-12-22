@@ -2,7 +2,7 @@
  * Types de l'état de l'appli (`useApp`, `src/app/store.tsx`) : valeur partagée par tous les écrans, et import en une
  * transaction. Découpage de la version 1.48.2, sans changement de comportement.
  */
-import type { CardioMachine, Exercise, Session, SessionPlan } from '../domain/types';
+import type { CardioMachine, Exercise, Session, SessionPlan, WeekProgram } from '../domain/types';
 import type { EngineSettings, ReplayResult } from '../engine';
 import type { VariantRef } from '../library/catalog';
 import type { WeeklyRecapSettings } from '../analysis/weekly';
@@ -86,6 +86,12 @@ export interface AppValue {
   plan: SessionPlan | null;
   /** Enregistre la séance prévue (null : la supprime) ; l'état n'est mis à jour qu'en cas de succès. */
   savePlan(next: SessionPlan | null): Promise<boolean>;
+  /** Programme de la semaine collé (version 1.64.0) ; null sans programme. */
+  program: WeekProgram | null;
+  /** Programme précédent, remplacé par un nouveau collage (un seul), pour l'export pour le coach. */
+  programPrevious: WeekProgram | null;
+  /** Enregistre le programme (null : le supprime) ; `previous` donné : nouveau collage, l'ancien gardé. */
+  saveProgram(next: WeekProgram | null, previous?: WeekProgram | null): Promise<boolean>;
   /** Machines de cardio proposées à la saisie, modifiables dans les réglages. */
   cardioMachines: CardioMachine[];
   setCardioMachines(next: CardioMachine[]): Promise<boolean>;
@@ -120,6 +126,8 @@ export interface ImportData {
   activities?: readonly ActivityRecord[];
   /** Séance prévue après l'import (null : aucune) ; absente : inchangée. */
   plan?: SessionPlan | null;
+  /** Programme de la semaine après l'import (null : aucun) ; absent : inchangé (version 1.64.0). */
+  program?: WeekProgram | null;
   /** Remplacement global, après confirmation explicite uniquement. */
   replace?: boolean;
 }
