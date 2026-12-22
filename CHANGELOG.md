@@ -4,6 +4,12 @@ Ce qui a changé à chaque version de MyFitApp, de la plus récente à la plus a
 
 Les commits sans changement de numéro (documentation, tests, workflow) sont rangés sous la version en cours à ce moment-là.
 
+## 1.62.2 — 22 déc. 2026
+
+Séance prévue : le cardio prévu se retire pendant la séance.
+- Un cardio prévu pas encore validé a « Retirer » dans son menu « ⋯ » (avec « Plus tard » quand un autre élément reste à faire), confirmé (« Retirer ce cardio prévu de la séance ? », « Oui, retirer » / « Non ») puis annulable quelques secondes : le même geste et le même nombre d'appuis (3) que pour un exercice prévu. Avant, le menu n'avait que « Plus tard », et disparaissait quand le cardio était le dernier élément à faire : impossible de le retirer, il restait affiché jusqu'à la fin (constat à la salle du 22 décembre 2026)
+- Retiré, il n'est plus relevé dans le volet de fin, comme un exercice prévu retiré ; laissé tel quel, il l'est toujours (« 1 cardio prévu non fait : pas enregistrés. »), sans bloquer. Rien ne change à l'enregistrement : un élément prévu non fait n'est pas enregistré. Le plan enregistré n'est pas modifié ; seule l'origine de la séance (`fromPlan`) perd ce cardio, format 7 inchangé
+
 ## 1.62.1 — 14 déc. 2026
 
 En-tête de la séance : chronomètre d'une heure ou plus.

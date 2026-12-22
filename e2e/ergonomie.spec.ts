@@ -894,7 +894,16 @@ test.describe('Ergonomie de la saisie et harmonisation du style', () => {
     await plannedCardio.getByRole('button', { name: /^Actions : cardio prévu/ }).click();
     await expect(plannedCardio.getByRole('menuitem', { name: 'Plus tard' })).toBeVisible();
     await expectClean(page, 'Séance prévue, menu d’un cardio prévu');
-    await page.keyboard.press('Escape');
+    // Retrait d'un cardio prévu (version 1.62.2) : confirmation dans sa carte, aussi avec le texte agrandi ; « Non » le garde.
+    await plannedCardio.getByRole('menuitem', { name: 'Retirer', exact: true }).click();
+    await expect(plannedCardio.getByRole('alertdialog', { name: 'Retirer ce cardio prévu de la séance ?' })).toBeVisible();
+    // Le clic a fait défiler la page (champ de poids sous l'en-tête collant) : contrôlée depuis le haut.
+    await toTop(page);
+    await expectClean(page, 'Séance prévue, retrait d’un cardio prévu');
+    const largerRemove = await largeText(page);
+    await expectClean(page, 'Séance prévue, retrait d’un cardio prévu, texte agrandi', 1.15);
+    await largerRemove();
+    await plannedCardio.getByRole('button', { name: 'Non' }).click();
     await page.getByRole('button', { name: 'Terminer la séance' }).click();
     await expect(finishSheet(page).getByTestId('planned-not-done')).toBeVisible();
     await expectClean(page, 'Fin de séance prévue, non faits');

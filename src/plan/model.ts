@@ -215,6 +215,28 @@ export function postponeStep(session: Session, key: string, now: number): Sessio
   return { ...session, later: [...(session.later ?? []).filter((k) => k !== key), key], updatedAt: now };
 }
 
+/**
+ * Retire de la séance un cardio prévu pas encore validé (version 1.62.2), comme on retire un exercice prévu : il n'est
+ * plus proposé, ni enregistré, ni relevé dans les éléments prévus non faits. Le plan enregistré n'est pas modifié ;
+ * seule l'origine de la séance (`fromPlan.cardio` et `fromPlan.order`) le perd. Un cardio déjà validé se retire par
+ * `removeCardio` (il redevient alors « prévu »).
+ */
+export function removePlannedCardio(session: Session, id: string, now: number): Session {
+  const origin = session.fromPlan;
+  if (!origin?.cardio?.some((b) => b.id === id) || cardioOf(session).some((b) => b.id === id)) return session;
+  const { cardio: planned, ...originRest } = origin;
+  const cardio = planned!.filter((b) => b.id !== id);
+  const order = originOrder(origin).filter((step) => !(step.kind === 'cardio' && step.id === id));
+  const { later: _later, ...rest } = session;
+  const later = (session.later ?? []).filter((key) => key !== `cardio:${id}`);
+  return {
+    ...rest,
+    fromPlan: { ...originRest, ...(cardio.length > 0 ? { cardio } : {}), order },
+    ...(later.length > 0 ? { later } : {}),
+    updatedAt: now,
+  };
+}
+
 /** Cardio prévu pas encore validé dans la séance (aucun dans une séance complétée : il n'a pas été fait). */
 export function pendingPlanCardio(session: Session): CardioBlock[] {
   if (session.locked) return [];

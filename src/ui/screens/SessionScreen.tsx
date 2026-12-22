@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useApp } from '../../app/store';
+import type { CardioBlock } from '../../domain/types';
 import { navigate, navigateReplace, useNow } from '../../app/hooks';
 import {
   canSwitchLocation,
@@ -12,10 +13,10 @@ import {
   switchLocation,
 } from '../../session/ops';
 import { setSessionActive } from '../../app/navigation';
-import { ActionMenu } from '../ActionMenu';
+import { ActionMenu, ConfirmRemove } from '../ActionMenu';
 import { addCardio, formatCardio, removeCardio, updateCardio } from '../../cardio/model';
 import { CardioForm, CardioItem, CardioLine, type CardioDraft, type CardioFormMemory } from '../CardioForm';
-import { canPostpone, nextUnfinished, plannedNotDone, postponeStep, sessionSteps } from '../../plan/model';
+import { canPostpone, nextUnfinished, plannedNotDone, postponeStep, removePlannedCardio, sessionSteps } from '../../plan/model';
 import { displayName } from '../../library/catalog';
 import { formatDuration } from '../../session/format';
 import { ExerciseCard } from '../ExerciseCard';
@@ -291,32 +292,21 @@ export function SessionScreen({ openVariantId }: { openVariantId: string | undef
             );
           }
           // Cardio prévu : « Valider » l'enregistre en un appui. Ouvert (élément en cours), c'est l'action principale, et
-          // l'élément suivant non terminé s'ouvre ensuite. Menu « ⋯ » : « Plus tard », quand un autre élément reste à faire.
+          // l'élément suivant non terminé s'ouvre ensuite. Menu « ⋯ » : « Plus tard » quand un autre élément reste à
+          // faire, et toujours « Retirer » (version 1.62.2), confirmé puis annulable, comme pour un exercice prévu.
           const open = step.key === current;
-          const later = laterFor(step.key);
           return (
-            <div
+            <PlannedCardio
               key={step.key}
-              className={`card recap-item cardio-item planned-cardio${open ? ' open' : ''}`}
-              data-cardio={b.id}
-              aria-current={open ? 'step' : undefined}
-            >
-              <div className="card-line">
-                <CardioLine block={b} prefix="Prévu" />
-                <button
-                  type="button"
-                  className={`btn${open ? ' primary' : ''}`}
-                  aria-label={`Valider le cardio prévu : ${formatCardio(b)}`}
-                  onClick={() => {
-                    void commit(addCardio(active, b, Date.now()));
-                    if (open) openNext(step.key);
-                  }}
-                >
-                  Valider
-                </button>
-                {later && <ActionMenu label={`cardio prévu ${formatCardio(b)}`} actions={[{ label: 'Plus tard', onSelect: later }]} />}
-              </div>
-            </div>
+              block={b}
+              open={open}
+              onValidate={() => {
+                void commit(addCardio(active, b, Date.now()));
+                if (open) openNext(step.key);
+              }}
+              onLater={laterFor(step.key)}
+              onRemove={() => void commit(removePlannedCardio(active, b.id, Date.now()), 'Cardio retiré')}
+            />
           );
         })}
       </div>
@@ -475,5 +465,53 @@ function BottomSheet({ title, onClose, children }: { title: string; onClose(): v
         {children}
       </div>
     </>
+  );
+}
+
+/**
+ * Cardio prévu pas encore validé, à sa place dans l'ordre de la séance : « Valider », et le menu « ⋯ » avec « Plus
+ * tard » (quand un autre élément reste à faire) et « Retirer », confirmé (« Oui, retirer » / « Non ») ; « Annuler »
+ * reste proposé quelques secondes après (version 1.62.2 : avant, aucun moyen de le retirer pendant la séance).
+ */
+function PlannedCardio({
+  block: b,
+  open,
+  onValidate,
+  onLater,
+  onRemove,
+}: {
+  block: CardioBlock;
+  open: boolean;
+  onValidate(): void;
+  onLater: (() => void) | undefined;
+  onRemove(): void;
+}) {
+  const [removing, setRemoving] = useState(false);
+  return (
+    <div className={`card recap-item cardio-item planned-cardio${open ? ' open' : ''}`} data-cardio={b.id} aria-current={open ? 'step' : undefined}>
+      <div className="card-line">
+        <CardioLine block={b} prefix="Prévu" />
+        <button type="button" className={`btn${open ? ' primary' : ''}`} aria-label={`Valider le cardio prévu : ${formatCardio(b)}`} onClick={onValidate}>
+          Valider
+        </button>
+        <ActionMenu
+          label={`cardio prévu ${formatCardio(b)}`}
+          actions={[
+            ...(onLater ? [{ label: 'Plus tard', onSelect: onLater }] : []),
+            { label: 'Retirer', danger: true, onSelect: () => setRemoving(true) },
+          ]}
+        />
+      </div>
+      {removing && (
+        <ConfirmRemove
+          question="Retirer ce cardio prévu de la séance ?"
+          onCancel={() => setRemoving(false)}
+          onConfirm={() => {
+            setRemoving(false);
+            onRemove();
+          }}
+        />
+      )}
+    </div>
   );
 }
