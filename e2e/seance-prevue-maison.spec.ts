@@ -76,6 +76,9 @@ test.describe('Séance prévue à la maison (version 1.63.0)', () => {
     // Accueil : la carte et le bouton disent « à la maison » ; démarrage en un appui.
     await page.goto('./#/');
     await expect(page.getByRole('button', { name: /^Ma séance prévue à la maison/ })).toBeVisible();
+    // Version 1.65.0 : la séance prévue est proposée pour son lieu ; à la salle (par défaut), une séance libre.
+    await expect(page.getByRole('button', { name: 'Démarrer une séance', exact: true })).toBeVisible();
+    await page.getByRole('group', { name: 'Lieu de la séance libre' }).getByRole('button', { name: 'Maison' }).click();
     const start = page.getByRole('button', { name: /^Démarrer la séance prévue/ });
     await expect(start).toHaveText('Démarrer la séance prévueà la maison');
     await start.click();

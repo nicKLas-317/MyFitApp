@@ -4,6 +4,13 @@ Ce qui a changé à chaque version de MyFitApp, de la plus récente à la plus a
 
 Les commits sans changement de numéro (documentation, tests, workflow) sont rangés sous la version en cours à ce moment-là.
 
+## 1.65.0 — 22 déc. 2026
+
+Programme de la semaine sur l'accueil (§5.20).
+- Pour le lieu choisi : la séance prévue de ce lieu, puis les séances non faites du programme dans leur ordre ; « Démarrer la séance » / « Salle · Dos » en un appui ; puces pour en choisir une autre (pas mémorisée) ; carte de la séance proposée
+- « Pas le lendemain du badminton » (toute activité) : séance écartée le lendemain d'une activité faite, ou d'une question restée sans réponse ; marquée « · après badminton » dans les puces ; toutes écartées : séance libre
+- La séance prévue à la maison n'est proposée que « Maison » choisi (avant : quel que soit le lieu). La séance pour compléter la semaine est masquée tant que le programme a des séances non faites
+
 ## 1.64.0 — 22 déc. 2026
 
 Programme de la semaine (§5.20).

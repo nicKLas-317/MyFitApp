@@ -3724,3 +3724,32 @@ fieldset.frame > legend + * {
   margin: 0;
   font-weight: 700;
 }
+
+/* Accueil : séances du lieu, la proposée enfoncée (version 1.65.0). */
+.queue-choice {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.queue-choice p {
+  margin: 0;
+}
+
+.queue-choice .place-choice {
+  flex-wrap: wrap;
+  margin-top: 0;
+}
+
+.queue-choice .chip {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+
+.proposed-line {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

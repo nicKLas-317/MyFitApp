@@ -6,6 +6,8 @@ import { displayName } from '../../library/catalog';
 import { formatCardio } from '../../cardio/model';
 import { startFromPlan } from '../../plan/model';
 import { doneCount } from '../../plan/program';
+import { activitiesYesterday, programPending, programQueue, proposedEntry, type QueueEntry } from '../../plan/programQueue';
+import type { SessionPlan } from '../../domain/types';
 import { formatDuration } from '../../session/format';
 import { backupReminderDelay, needsBackupReminder } from '../../transfer/backupReminder';
 import { useBody } from '../../body/store';
@@ -18,14 +20,20 @@ import { JointAlerts } from '../JointAlerts';
 import { WeekSuggestionCard } from '../WeekSuggestion';
 
 export function Home() {
-  const { active, commit, sessions, exercises, variants, ctxFor, plan, program, lastExportAt, markExported, generalSettings, activities, persist } = useApp();
+  const { active, commit, sessions, exercises, variants, ctxFor, plan, program, lastExportAt, markExported, generalSettings, activities, habits, persist } = useApp();
   const now = useNow();
   // Version 1.56.0 : 7 jours au lieu de 14 quand le navigateur n'a pas accordé le stockage persistant (§12).
   const unprotected = persist === 'denied' || persist === 'unsupported';
   const remind = needsBackupReminder(sessions, lastExportAt, now, backupReminderDelay(persist));
   const body = useBody();
   // Lieu de la séance libre (version 1.26.0) : toujours la salle par défaut, jamais mémorisé.
-  const [home, setHome] = useState(false);
+  const [home, setHomeState] = useState(false);
+  // Autre séance choisie dans les puces (version 1.65.0) : jamais mémorisée, oubliée en changeant de lieu.
+  const [picked, setPicked] = useState<string | null>(null);
+  const setHome = (next: boolean) => {
+    setHomeState(next);
+    setPicked(null);
+  };
 
   async function exportNow() {
     const bodyTracking = (await body.snapshot()) ?? undefined;
@@ -74,15 +82,47 @@ export function Home() {
 
   const programDone = program ? doneCount(program, sessions) : 0;
 
+  /**
+   * Séance proposée (version 1.65.0, §5.20) : pour le lieu choisi, la séance prévue de ce lieu, puis les séances non
+   * faites du programme, la première qui n'est pas écartée par une activité d'hier ; une autre se choisit par les puces.
+   */
+  const queue = active ? [] : programQueue({ plan, program, sessions, yesterday: activitiesYesterday(habits, activities, now), home });
+  const chosen = queue.find((e) => e.plan.id === picked) ?? proposedEntry(queue);
+  const place = home ? 'Maison' : 'Salle';
+  const entryLabel = (e: QueueEntry) => (e.programSession ? `${e.rank}. ${e.programSession.title}` : 'Ma séance prévue');
+  const names = (items: SessionPlan['items']) => items.map((e) => (e.kind === 'cardio' ? formatCardio(e.block) : displayName(variants.get(e.variantId)))).join(' · ');
+
   async function startPlanned() {
-    if (!plan) return;
+    if (!chosen) return;
     const available = (id: string) => {
       const ref = variants.get(id);
       return !!ref && !ref.exercise.archived && !ref.variant.archived;
     };
-    await commit(startFromPlan(plan, ctxFor, available, Date.now(), newId()));
+    await commit(startFromPlan(chosen.plan, ctxFor, available, Date.now(), newId()));
     navigate('seance');
   }
+
+  /** Puces des séances du lieu (la proposée enfoncée), une séance écartée marquée « · après badminton ». */
+  const queueChoice = queue.length > (chosen ? 1 : 0) && (
+    <div className="queue-choice">
+      <p className="muted small">{chosen ? `Autre séance, ${home ? 'à la maison' : 'à la salle'} :` : `Séances ${home ? 'à la maison' : 'à la salle'} :`}</p>
+      <div className="place-choice" role="group" aria-label="Séance proposée">
+        {queue.map((e) => (
+          <button key={e.plan.id} type="button" className="chip" aria-pressed={e === chosen} onClick={() => setPicked(e.plan.id)}>
+            {entryLabel(e)}
+            {e.blockedBy && ` · après ${e.blockedBy}`}
+          </button>
+        ))}
+      </div>
+      {queue
+        .filter((e) => e.blockedBy && e !== chosen)
+        .map((e) => (
+          <p key={e.plan.id} className="muted small">
+            {e.programSession!.title} passée : pas le lendemain du {e.blockedBy}.
+          </p>
+        ))}
+    </div>
+  );
 
   /** Version 1.40.0 : boutons secondaires sous « Démarrer » et le choix du lieu, chacun lisible comme une action. */
   return (
@@ -101,16 +141,24 @@ export function Home() {
           {/* À la maison, pas de chronomètre : la durée n'a pas d'importance. */}
           <span className="chrono-inline">{active.location === 'maison' ? 'à la maison' : formatDuration(elapsedMs(active, now))}</span>
         </button>
-      ) : plan ? (
+      ) : chosen ? (
         <>
           <button type="button" className="btn primary huge" data-home-start="" onClick={() => void startPlanned()}>
-            Démarrer la séance prévue
-            {planHome && <span className="chrono-inline">à la maison</span>}
+            {chosen.programSession ? 'Démarrer la séance' : 'Démarrer la séance prévue'}
+            {chosen.programSession ? (
+              // Une seule ligne, tronquée au besoin : le bouton garde ses 88 px (« Démarrer » reste à l'écran, §3.7).
+              <span className="chrono-inline proposed-line">
+                {place} · {chosen.programSession.title}
+              </span>
+            ) : (
+              planHome && <span className="chrono-inline">à la maison</span>
+            )}
           </button>
           <button type="button" className="btn big free-session" onClick={() => void start()}>
             {home ? 'Séance libre à la maison' : 'Séance libre'}
           </button>
           {placeChoice}
+          {queueChoice}
         </>
       ) : (
         <>
@@ -118,6 +166,7 @@ export function Home() {
             {home ? 'Démarrer une séance à la maison' : 'Démarrer une séance'}
           </button>
           {placeChoice}
+          {queueChoice}
         </>
       )}
       <div className="home-actions">
@@ -130,6 +179,23 @@ export function Home() {
               <span className="action-card-sub plan-names" data-testid="plan-summary">
                 {planNames}
               </span>
+            </span>
+            <span className="action-card-chevron" aria-hidden="true">
+              ›
+            </span>
+          </button>
+        )}
+        {!active && chosen?.programSession && (
+          // Séance du programme proposée (version 1.65.0) : tout le cadre ouvre sa préparation.
+          <button type="button" className="card action-card program-proposed" onClick={() => navigate('programme', chosen.plan.id)}>
+            <span className="action-card-text">
+              <span className="action-card-title">
+                {chosen.rank} · {place} · {chosen.programSession.title}
+              </span>
+              <span className="action-card-sub" data-testid="program-proposed">
+                {names(chosen.plan.items)}
+              </span>
+              {chosen.programSession.note && <span className="action-card-sub">Note : {chosen.programSession.note}</span>}
             </span>
             <span className="action-card-chevron" aria-hidden="true">
               ›
@@ -151,7 +217,8 @@ export function Home() {
           </button>
         )}
         {/* Séance pour compléter la semaine (version 1.39.0) : à côté de la séance prévue, jamais à sa place. */}
-        <WeekSuggestionCard />
+        {/* Masquée tant que le programme de la semaine a des séances non faites (version 1.65.0). */}
+        {!programPending(program, sessions) && <WeekSuggestionCard />}
         <ActivityEntry
           before={
             !active &&

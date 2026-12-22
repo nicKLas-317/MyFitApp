@@ -94,7 +94,8 @@ test.describe('Annuler une séance en cours (version 1.27.0)', () => {
 
     // À la maison : même menu, même annulation.
     await page.getByRole('group', { name: 'Lieu de la séance libre' }).getByRole('button', { name: 'Maison' }).click();
-    await page.getByRole('button', { name: 'Séance libre à la maison' }).click();
+    // Version 1.65.0 : la séance prévue (à la salle) n'est pas proposée à la maison ; « Démarrer » lance la séance libre.
+    await page.getByRole('button', { name: 'Démarrer une séance à la maison' }).click();
     await expect(page.locator('.session-title .muted')).toHaveText(/^Maison\b/);
     await validateSets(await addExercise(page, 'crunch au sol', 'Crunch au sol'), 2);
     sheet = await askCancel(page);
