@@ -12,7 +12,8 @@ import { sanitizeRecapSettings } from '../../analysis/weekly';
 import { sanitizeReportSettings } from '../../analysis/reportSettings';
 import { sanitizeCardioMachines, upgradeCardioMachines } from '../../cardio/model';
 import { doneActivities, mergeActivities, sanitizeHabits } from '../../activities/model';
-import { currentPlan, mergePlan, planExercises } from '../../plan/model';
+import { planAtHome, planExercises } from '../../plan/model';
+import { currentPlans, mergePlans, readPlans, storedPlans } from '../../plan/plans';
 import { useBody } from '../../body/store';
 import { downloadBackup } from '../download';
 import { checkImportFile } from '../../transfer/file';
@@ -27,7 +28,7 @@ type Outcome = { kind: 'ok' | 'error'; text: string };
 
 /** Import et export des données (§11, §12). */
 export function DataScreen() {
-  const { sessions, exercises, lastExportAt, markExported, generalSettings, cardioMachines, activities, plan, program } = useApp();
+  const { sessions, exercises, lastExportAt, markExported, generalSettings, cardioMachines, activities, plans, program } = useApp();
   const body = useBody();
   const [text, setText] = useState('');
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
@@ -36,7 +37,7 @@ export function DataScreen() {
 
   async function exportNow() {
     const bodyTracking = await body.snapshot();
-    const at = downloadBackup({ sessions, exercises, bodyTracking: bodyTracking ?? undefined, settings: generalSettings, activities, plan, program });
+    const at = downloadBackup({ sessions, exercises, bodyTracking: bodyTracking ?? undefined, settings: generalSettings, activities, ...storedPlans(plans), program });
     const ok = await markExported(at);
     setOutcome(ok ? { kind: 'ok', text: 'Sauvegarde téléchargée.' } : { kind: 'error', text: 'Sauvegarde téléchargée, mais sa date n’a pas pu être enregistrée.' });
   }
@@ -264,7 +265,7 @@ function BackupPreview({ backup, onDone }: { backup: Backup; onDone(outcome: Out
     setReportSettings,
     activities,
     setHabits,
-    plan: localPlan,
+    plans: localPlans,
     program: localProgram,
   } = useApp();
   const body = useBody();
@@ -282,10 +283,11 @@ function BackupPreview({ backup, onDone }: { backup: Backup; onDone(outcome: Out
   const mergedActivities = useMemo(() => mergeActivities(activities, backup.activities), [activities, backup.activities]);
   const newActivities = doneActivities(mergedActivities).length - doneActivities(activities).length;
   const activityChanges = mergedActivities.length !== activities.length;
-  // Séance prévue : celle de l'appareil est gardée ; sans plan ici, celle de la sauvegarde est reprise.
+  // Séances prévues, lieu par lieu (version 1.68.0) : celle de l'appareil est gardée, sinon celle de la sauvegarde.
+  const backupPlans = useMemo(() => readPlans(backup.plan, backup.homePlan), [backup]);
   const planMerge = useMemo(
-    () => mergePlan(localPlan, backup.plan, [...sessions, ...plan.sessions]),
-    [localPlan, backup.plan, sessions, plan.sessions],
+    () => mergePlans(localPlans, backupPlans, [...sessions, ...plan.sessions]),
+    [localPlans, backupPlans, sessions, plan.sessions],
   );
   // Programme de la semaine (version 1.64.0) : celui de l'appareil est gardé ; sans programme ici, celui de la sauvegarde.
   const programAdded = !localProgram && !!backup.program;
@@ -299,7 +301,7 @@ function BackupPreview({ backup, onDone }: { backup: Backup; onDone(outcome: Out
       sessions: plan.sessions,
       exercises: plan.exercises,
       ...(activityChanges ? { activities: mergedActivities } : {}),
-      ...(planMerge.added ? { plan: planMerge.plan } : {}),
+      ...(planMerge.added.length > 0 ? storedPlans(planMerge.plans) : {}),
       ...(programAdded ? { program: backup.program } : {}),
     });
     // Suivi corporel : base séparée, importé après les séances ; un échec ici n'annule pas les séances.
@@ -311,7 +313,7 @@ function BackupPreview({ backup, onDone }: { backup: Backup; onDone(outcome: Out
             kind: bodyOk ? 'ok' : 'error',
             text: `Import terminé : ${plural(plan.sessions.length, 'séance ajoutée', 'séances ajoutées')}${
               newActivities > 0 ? `, ${plural(newActivities, 'activité ajoutée', 'activités ajoutées')}` : ''
-            }${planMerge.added ? ', séance prévue ajoutée' : ''}${programAdded ? ', programme de la semaine ajouté' : ''}${
+            }${planMerge.added.length > 0 ? `, ${planMerge.added.length > 1 ? 'séances prévues ajoutées' : 'séance prévue ajoutée'}` : ''}${programAdded ? ', programme de la semaine ajouté' : ''}${
               bodyPlan.weighIns.length > 0 ? `, ${plural(bodyPlan.weighIns.length, 'pesée ajoutée', 'pesées ajoutées')}` : ''
             }.${bodyOk ? '' : ' Les pesées n’ont pas pu être importées.'}`,
           }
@@ -323,12 +325,12 @@ function BackupPreview({ backup, onDone }: { backup: Backup; onDone(outcome: Out
     setBusy(true);
     // Les données actuelles sont sauvegardées avant d'être remplacées.
     const currentBody = await body.snapshot();
-    await markExported(downloadBackup({ sessions, exercises, bodyTracking: currentBody ?? undefined, settings: generalSettings, activities, plan: localPlan, program: localProgram }));
+    await markExported(downloadBackup({ sessions, exercises, bodyTracking: currentBody ?? undefined, settings: generalSettings, activities, ...storedPlans(localPlans), program: localProgram }));
     const ok = await importData({
       sessions: backup.sessions,
       exercises: backup.exercises,
       activities: backup.activities,
-      plan: currentPlan(backup.plan, backup.sessions),
+      ...storedPlans(currentPlans(backupPlans, backup.sessions)),
       program: backup.program ?? null,
       replace: true,
     });
@@ -376,10 +378,14 @@ function BackupPreview({ backup, onDone }: { backup: Backup; onDone(outcome: Out
           <ul className="plan">
             <li data-testid="plan-new">{plural(plan.sessions.length, 'séance à ajouter', 'séances à ajouter')}</li>
             {newActivities > 0 && <li data-testid="plan-activities">{plural(newActivities, 'activité à ajouter', 'activités à ajouter')}</li>}
-            {planMerge.added && planMerge.plan && (
-              <li data-testid="plan-session-plan">Séance prévue à ajouter ({plural(planExercises(planMerge.plan).length, 'exercice', 'exercices')})</li>
-            )}
-            {planMerge.keptLocal && <li>Séance prévue différente : celle de l’appareil est conservée</li>}
+            {planMerge.added.map((p) => (
+              <li key={p.id} data-testid="plan-session-plan">
+                Séance prévue{backupPlans.length > 1 && (planAtHome(p) ? ' à la maison' : ' à la salle')} à ajouter ({plural(planExercises(p).length, 'exercice', 'exercices')})
+              </li>
+            ))}
+            {planMerge.kept.map((p) => (
+              <li key={p.id}>Séance prévue{localPlans.length > 1 && (planAtHome(p) ? ' à la maison' : ' à la salle')} différente : celle de l’appareil est conservée</li>
+            ))}
             {programAdded && backup.program && <li data-testid="plan-program">Programme de la semaine à ajouter ({plural(backup.program.sessions.length, 'séance', 'séances')})</li>}
             {programKept && <li>Programme de la semaine différent : celui de l’appareil est conservé</li>}
             {plan.identical.length > 0 && <li>{plural(plan.identical.length, 'séance déjà présente', 'séances déjà présentes')} (ignorées)</li>}
@@ -412,7 +418,7 @@ function BackupPreview({ backup, onDone }: { backup: Backup; onDone(outcome: Out
               </span>
             </label>
           )}
-          {plan.sessions.length === 0 && plan.exercises.length === 0 && !bodyChanges && !activityChanges && !planMerge.added ? (
+          {plan.sessions.length === 0 && plan.exercises.length === 0 && !bodyChanges && !activityChanges && planMerge.added.length === 0 ? (
             <p className="banner info">Rien de nouveau à importer.</p>
           ) : (
             <button type="button" className="btn primary big" disabled={busy} onClick={() => void merge()}>
@@ -425,7 +431,7 @@ function BackupPreview({ backup, onDone }: { backup: Backup; onDone(outcome: Out
       <details className="replace">
         <summary>Remplacer toutes mes données par cette sauvegarde</summary>
         <p className="small">
-          Toutes les séances, activités et tous les exercices de cet appareil, y compris une séance en cours et la séance prévue, seront remplacés. Une sauvegarde des
+          Toutes les séances, activités et tous les exercices de cet appareil, y compris une séance en cours et les séances prévues, seront remplacés. Une sauvegarde des
           données actuelles sera d’abord téléchargée.
         </p>
         <label className="check-line warn">

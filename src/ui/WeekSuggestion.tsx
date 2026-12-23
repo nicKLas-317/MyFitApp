@@ -31,9 +31,9 @@ export function suggestionGroups(s: WeekSuggestion): MuscleGroup[] {
  * reprend déjà ses exercices.
  */
 export function WeekSuggestionCard() {
-  const { active, plan } = useApp();
+  const { active, plans } = useApp();
   const suggestion = useWeekSuggestion();
-  if (active || !suggestion || planMatchesSuggestion(plan, suggestion)) return null;
+  if (active || !suggestion || plans.some((p) => planMatchesSuggestion(p, suggestion))) return null;
   const count = suggestion.exercises.length;
   return (
     <button type="button" className="card action-card" data-testid="week-suggestion" onClick={() => navigate('seance-prevue', 'suggestion')}>

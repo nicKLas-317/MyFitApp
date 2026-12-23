@@ -6,7 +6,7 @@ import { buildEngineSettings, indexVariants } from '../library/catalog';
 import { exerciseHasHistory } from '../library/edit';
 import { computeRecords } from '../analysis/records';
 import type { VariantContext } from '../session/ops';
-import { currentPlan } from '../plan/model';
+import { currentPlans } from '../plan/plans';
 import { openAppDb, Repository, requestPersistence, type PersistState } from '../storage/db';
 import { PendingWrites } from '../storage/pending';
 import type { AppValue, FinishInfo, ImportData, SaveStatus, UndoEntry } from './appTypes';
@@ -81,7 +81,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const meta = useStoredMeta(writeMeta, localChanges);
-  const { storedPlan, setStoredPlan, applyStoredMeta, applyImportedMeta } = meta;
+  const { storedPlans, applyStoredMeta, applyImportedMeta } = meta;
+  const { savePlans } = meta.values;
 
   /**
    * Applique ce qui vient d'être lu dans la base, hors séances (bibliothèque, réglages, activités, séance prévue,
@@ -356,15 +357,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const replay = useMemo(() => rebuildProfile(sessions, settings), [sessions, settings]);
   const records = useMemo(() => computeRecords(sessions, settings), [sessions, settings]);
   const active = useMemo(() => sessions.find((s) => s.state === 'active'), [sessions]);
-  const plan = useMemo(() => currentPlan(storedPlan, sessions), [storedPlan, sessions]);
+  const plans = useMemo(() => currentPlans(storedPlans, sessions), [storedPlans, sessions]);
 
   // Plan réalisé (séance démarrée à partir de lui, terminée) : retiré de la base, pour qu'il ne revienne pas si cette
-  // séance est supprimée ensuite de l'historique.
+  // séance est supprimée ensuite de l'historique. Celui de l'autre lieu reste (version 1.68.0).
   useEffect(() => {
-    if (!repo || !storedPlan || plan) return;
+    if (!repo || plans.length === storedPlans.length) return;
     // Un échec est sans gravité : le plan réalisé n'est plus proposé ; le retrait sera refait au prochain lancement.
-    void writeMeta([['plan', null]], () => setStoredPlan((current) => (current?.id === storedPlan.id ? null : current)));
-  }, [repo, storedPlan, plan, writeMeta]);
+    void savePlans(plans);
+  }, [repo, storedPlans, plans, savePlans]);
 
   const ctxFor = useCallback(
     (variantId: string, home = false): VariantContext => {
@@ -402,7 +403,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     undo,
     lastFinish,
     ...meta.values,
-    plan,
+    plans,
     ctxFor,
     commit,
     retrySave,

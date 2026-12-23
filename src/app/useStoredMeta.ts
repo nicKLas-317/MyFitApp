@@ -12,6 +12,7 @@ import { ignoreAlerts, type GroupAlert, type IgnoredAlerts } from '../analysis/g
 import { ignoreJointAlerts as ignoreJoints, type IgnoredJointAlerts, type JointAlert } from '../analysis/jointAlerts';
 import { dismissSetsHint as dismissHint, type SetsHint, type SetsHintDismissed } from '../analysis/setsHint';
 import { answer, sanitizeHabits, type ActivityRecord, type Habit, type Occurrence } from '../activities/model';
+import { readPlans, storedPlans as toStored } from '../plan/plans';
 import type { StoredData } from './stored';
 
 /** Enregistre des valeurs de la méta, puis applique `apply` si l'écriture a réussi (`writeMeta` d'`AppProvider`). */
@@ -34,7 +35,7 @@ export function useStoredMeta(writeMeta: WriteMeta, localChanges: MutableRefObje
   const [habits, setHabitsState] = useState<Habit[]>(() => sanitizeHabits(undefined));
   const [activities, setActivitiesState] = useState<ActivityRecord[]>([]);
   const activitiesRef = useRef<ActivityRecord[]>([]);
-  const [storedPlan, setStoredPlan] = useState<SessionPlan | null>(null);
+  const [storedPlans, setStoredPlans] = useState<SessionPlan[]>([]);
   const [program, setProgramState] = useState<WeekProgram | null>(null);
   const [programPrevious, setProgramPrevious] = useState<WeekProgram | null>(null);
 
@@ -61,18 +62,18 @@ export function useStoredMeta(writeMeta: WriteMeta, localChanges: MutableRefObje
     setHabitsState(keep(stored.habits));
     activitiesRef.current = stored.activities;
     setActivitiesState(keep(stored.activities));
-    setStoredPlan(keep(stored.plan));
+    setStoredPlans(keep(stored.plans));
     setProgramState(keep(stored.program));
     setProgramPrevious(keep(stored.programPrevious));
   }, []);
 
-  /** Après un import en une transaction : activités et séance prévue déjà enregistrées. */
-  const applyImportedMeta = useCallback((next: { activities?: readonly ActivityRecord[]; plan?: SessionPlan | null; program?: WeekProgram | null }) => {
+  /** Après un import en une transaction : activités et séances prévues déjà enregistrées. */
+  const applyImportedMeta = useCallback((next: { activities?: readonly ActivityRecord[]; plan?: SessionPlan | null; homePlan?: SessionPlan | null; program?: WeekProgram | null }) => {
     if (next.activities) {
       activitiesRef.current = [...next.activities];
       setActivitiesState(activitiesRef.current);
     }
-    if (next.plan !== undefined) setStoredPlan(next.plan);
+    if (next.plan !== undefined) setStoredPlans(readPlans(next.plan, next.homePlan));
     if (next.program !== undefined) setProgramState(next.program);
   }, []);
 
@@ -132,7 +133,7 @@ export function useStoredMeta(writeMeta: WriteMeta, localChanges: MutableRefObje
     [writeActivities],
   );
 
-  const savePlan = useCallback((next: SessionPlan | null) => writeMeta([['plan', next]], () => setStoredPlan(next)), [writeMeta]);
+  const savePlans = useCallback((next: SessionPlan[]) => writeMeta(Object.entries(toStored(next)), () => setStoredPlans(next)), [writeMeta]);
 
   /** Programme de la semaine (version 1.64.0) ; `previous` : nouveau collage, l'ancien gardé (un seul). */
   const saveProgram = useCallback(
@@ -219,8 +220,7 @@ export function useStoredMeta(writeMeta: WriteMeta, localChanges: MutableRefObje
   const markExported = useCallback((at: number) => writeMeta([['lastExportAt', at]], () => setLastExportAt(at)), [writeMeta]);
 
   return {
-    storedPlan,
-    setStoredPlan,
+    storedPlans,
     applyStoredMeta,
     applyImportedMeta,
     values: {
@@ -245,7 +245,7 @@ export function useStoredMeta(writeMeta: WriteMeta, localChanges: MutableRefObje
       answerActivity,
       addActivity,
       removeActivity,
-      savePlan,
+      savePlans,
       program,
       programPrevious,
       saveProgram,

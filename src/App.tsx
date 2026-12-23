@@ -27,13 +27,14 @@ import { GroupProgress, groupOfSegment } from './ui/screens/GroupProgress';
 import { Recap } from './ui/screens/Recap';
 import { SessionScreen } from './ui/screens/SessionScreen';
 import { PlanScreen } from './ui/screens/PlanScreen';
+import { isPlanPlace } from './ui/planTarget';
 import { ProgramScreen } from './ui/screens/ProgramScreen';
 import { ProgramPaste } from './ui/screens/ProgramPaste';
 import { SuggestionScreen } from './ui/screens/SuggestionScreen';
 import { Settings } from './ui/screens/Settings';
 
 function Router() {
-  const [page = '', param, extra] = useHashRoute();
+  const [page = '', param, extra, extra2] = useHashRoute();
   const { active } = useApp();
   useFrames();
   // Chaque écran neuf s'ouvre en haut : la position de défilement de l'écran précédent ne s'applique pas. Au retour
@@ -52,14 +53,14 @@ function Router() {
   }, [sessionActive]);
   return (
     <>
-      <Screen page={page} param={param} extra={extra} />
+      <Screen page={page} param={param} extra={extra} extra2={extra2} />
       {/* Mode salle (§5.8) : pas de barre d'onglets pendant la saisie d'une séance. */}
       {!isGymMode(page, extra) && <TabBar active={tabOf(page, extra)} />}
     </>
   );
 }
 
-function Screen({ page, param, extra }: { page: string; param: string | undefined; extra: string | undefined }) {
+function Screen({ page, param, extra, extra2 }: Record<'param' | 'extra' | 'extra2', string | undefined> & { page: string }) {
   switch (page) {
     case 'progres':
       return <Progress />;
@@ -69,6 +70,11 @@ function Screen({ page, param, extra }: { page: string; param: string | undefine
       return <SessionScreen openVariantId={param} />;
     case 'seance-prevue':
       if (param === 'ajouter') return <ExercisePicker key={`prevue-${extra ?? ''}`} variantId={extra} forPlan />;
+      // Séance prévue d'un lieu (version 1.68.0) : « seance-prevue/maison », « seance-prevue/maison/ajouter/<variante> ».
+      if (isPlanPlace(param)) {
+        if (extra === 'ajouter') return <ExercisePicker key={`prevue-${param}-${extra2 ?? ''}`} variantId={extra2} forPlan place={param} />;
+        return <PlanScreen key={`prevue-${param}`} place={param} />;
+      }
       // Séance pour compléter la semaine (version 1.39.0).
       return param === 'suggestion' ? <SuggestionScreen /> : <PlanScreen />;
     case 'programme':
@@ -85,7 +91,7 @@ function Screen({ page, param, extra }: { page: string; param: string | undefine
     case 'modifier':
       return param ? <ExerciseEdit key={param} exerciseId={param} /> : <Library />;
     case 'nouvel-exercice':
-      return <ExerciseEdit key={`new-${param ?? ''}`} initialName={param} forSession={extra === 'seance'} forPlan={extra === 'prevue'} />;
+      return <ExerciseEdit key={`new-${param ?? ''}`} initialName={param} forSession={extra === 'seance'} forPlan={extra === 'prevue'} place={extra === 'prevue' && isPlanPlace(extra2) ? extra2 : undefined} />;
     case 'recap':
       return param ? <Recap key={param} sessionId={param} /> : <Home />;
     case 'reglages':

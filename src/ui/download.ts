@@ -11,6 +11,7 @@ export function downloadBackup(data: {
   settings?: Record<string, unknown>;
   activities?: readonly ActivityRecord[];
   plan?: SessionPlan | null;
+  homePlan?: SessionPlan | null;
   program?: WeekProgram | null;
 }): number {
   const now = Date.now();

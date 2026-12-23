@@ -143,12 +143,13 @@ test.describe('Séance prévue (§5.9)', () => {
     const plannedCardio = (prepared.items[0] as PlanCardio).block;
 
     // Accueil avec un plan : « Démarrer la séance prévue », « Séance libre » en secondaire, carte « Ma séance prévue »
-    // (version 1.40.0 : toute la carte ouvre la préparation ; plus de « Préparer ma prochaine séance »).
+    // (version 1.40.0 : toute la carte ouvre la préparation).
     await page.getByRole('link', { name: 'Accueil' }).click();
     await expect(main(page).getByRole('button', { name: 'Démarrer la séance prévue' })).toBeVisible();
     await expect(page.getByTestId('plan-summary')).toHaveText(`${TAPIS_15} · Chest press · Pec deck · Leg extension · Curl biceps haltères`);
     await expect(main(page).getByRole('button', { name: /^Ma séance prévue : / })).toBeVisible();
-    await expect(main(page).getByRole('button', { name: 'Préparer ma prochaine séance' })).toHaveCount(0);
+    // Version 1.68.0 : « Préparer ma prochaine séance » reste, pour l'autre lieu (test 382).
+    await expect(main(page).getByRole('button', { name: 'Préparer ma prochaine séance' })).toBeVisible();
 
     // Séance libre entre-temps : le pec deck reçoit sa deuxième verte ; le plan reste intact.
     await main(page).getByRole('button', { name: 'Séance libre' }).click();

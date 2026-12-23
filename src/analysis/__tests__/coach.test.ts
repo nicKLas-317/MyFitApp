@@ -111,7 +111,7 @@ describe('Export pour le coach (version 1.46.0)', () => {
     expect(hasCoachWeek(history(), NOW)).toBe(true);
 
     const data = buildCoachExport(input());
-    expect(Object.keys(data)).toEqual(['export', 'version_format', 'version_appli', 'genere_le', 'periode', 'regles', 'regles_du_programme', 'contexte', 'programmes', 'semaine', 'recapitulatif', 'exercices', 'tendance', 'signaux', 'bibliotheque']);
+    expect(Object.keys(data)).toEqual(['export', 'version_format', 'version_appli', 'genere_le', 'periode', 'regles', 'regles_du_programme', 'contexte', 'programmes', 'seances_prevues', 'semaine', 'recapitulatif', 'exercices', 'tendance', 'signaux', 'bibliotheque']);
     expect(data.periode).toMatchObject({ titre: 'Semaine du 19 au 25 oct. 2026', du: '2026-10-19', au: '2026-10-25' });
     expect(data.genere_le).toBe('2026-10-26 09:00');
     // Aucun identifiant interne.

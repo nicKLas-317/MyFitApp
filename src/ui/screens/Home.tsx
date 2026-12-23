@@ -4,11 +4,13 @@ import { navigate, useNow } from '../../app/hooks';
 import { completableSession, completeLabel, elapsedMs, newId, reopenSession, startSession } from '../../session/ops';
 import { displayName } from '../../library/catalog';
 import { formatCardio } from '../../cardio/model';
-import { startFromPlan } from '../../plan/model';
+import { planAtHome, startFromPlan } from '../../plan/model';
+import { planOf, storedPlans } from '../../plan/plans';
 import { doneCount } from '../../plan/program';
 import { activitiesYesterday, programPending, programQueue, proposedEntry, type QueueEntry } from '../../plan/programQueue';
 import type { SessionPlan } from '../../domain/types';
 import { formatDuration } from '../../session/format';
+import { planTitle } from '../../session/title';
 import { defaultHome } from '../../session/defaultPlace';
 import { backupReminderDelay, needsBackupReminder } from '../../transfer/backupReminder';
 import { useBody } from '../../body/store';
@@ -21,7 +23,7 @@ import { JointAlerts } from '../JointAlerts';
 import { WeekSuggestionCard } from '../WeekSuggestion';
 
 export function Home() {
-  const { active, commit, sessions, exercises, variants, ctxFor, plan, program, lastExportAt, markExported, generalSettings, activities, habits, persist } = useApp();
+  const { active, commit, sessions, exercises, variants, ctxFor, plans, program, lastExportAt, markExported, generalSettings, activities, habits, persist } = useApp();
   const now = useNow();
   // Version 1.56.0 : 7 jours au lieu de 14 quand le navigateur n'a pas accordé le stockage persistant (§12).
   const unprotected = persist === 'denied' || persist === 'unsupported';
@@ -39,7 +41,7 @@ export function Home() {
 
   async function exportNow() {
     const bodyTracking = (await body.snapshot()) ?? undefined;
-    await markExported(downloadBackup({ sessions, exercises, bodyTracking, settings: generalSettings, activities, plan, program }));
+    await markExported(downloadBackup({ sessions, exercises, bodyTracking, settings: generalSettings, activities, ...storedPlans(plans), program }));
   }
 
   async function start() {
@@ -75,32 +77,34 @@ export function Home() {
     </div>
   );
 
-  /**
-   * Séance prévue (§5.9) : exercices dans l'ordre du plan, charge et cible recalculées par le moteur maintenant, au lieu
-   * du plan (salle, ou maison depuis la version 1.63.0).
-   */
-  const planHome = plan?.location === 'maison';
-  const planNames = plan ? plan.items.map((e) => (e.kind === 'cardio' ? formatCardio(e.block) : displayName(variants.get(e.variantId)))).join(' · ') : '';
-
   const programDone = program ? doneCount(program, sessions) : 0;
 
   /**
    * Séance proposée (version 1.65.0, §5.20) : pour le lieu choisi, la séance prévue de ce lieu, puis les séances non
    * faites du programme, la première qui n'est pas écartée par une activité d'hier ; une autre se choisit par les puces.
    */
-  const queue = active ? [] : programQueue({ plan, program, sessions, yesterday: activitiesYesterday(habits, activities, now), home });
+  const queue = active ? [] : programQueue({ plan: planOf(plans, home), program, sessions, yesterday: activitiesYesterday(habits, activities, now), home });
   const chosen = queue.find((e) => e.plan.id === picked) ?? proposedEntry(queue);
   const place = home ? 'Maison' : 'Salle';
   const entryLabel = (e: QueueEntry) => (e.programSession ? `${e.rank}. ${e.programSession.title}` : 'Ma séance prévue');
   const names = (items: SessionPlan['items']) => items.map((e) => (e.kind === 'cardio' ? formatCardio(e.block) : displayName(variants.get(e.variantId)))).join(' · ');
 
-  async function startPlanned() {
-    if (!chosen) return;
+  /**
+   * Deux séances prévues (version 1.68.0), une par lieu : un bouton pour chacune, la maison puis la salle, sans tenir
+   * compte ni de l'heure ni du lieu choisi (qui ne sert plus qu'à la séance libre et au programme). Une séance du
+   * programme choisie par sa puce reprend le bouton unique.
+   */
+  const bothPlans = plans.length > 1;
+  const shownPlans = [...plans].reverse();
+  const titleOf = (plan: SessionPlan) => planTitle(plan, (id) => variants.get(id)?.exercise.primaryGroup, (id) => ctxFor(id, planAtHome(plan)).cfg.sets);
+
+  /** Exercices dans l'ordre du plan, charge et cible recalculées par le moteur maintenant, au lieu du plan (§5.9). */
+  async function startPlanned(plan: SessionPlan) {
     const available = (id: string) => {
       const ref = variants.get(id);
       return !!ref && !ref.exercise.archived && !ref.variant.archived;
     };
-    await commit(startFromPlan(chosen.plan, ctxFor, available, Date.now(), newId()));
+    await commit(startFromPlan(plan, ctxFor, available, Date.now(), newId()));
     navigate('seance');
   }
 
@@ -145,17 +149,28 @@ export function Home() {
         </button>
       ) : chosen ? (
         <>
-          <button type="button" className="btn primary huge" data-home-start="" onClick={() => void startPlanned()}>
-            {chosen.programSession ? 'Démarrer la séance' : 'Démarrer la séance prévue'}
-            {chosen.programSession ? (
-              // Une seule ligne, tronquée au besoin : le bouton garde ses 88 px (« Démarrer » reste à l'écran, §3.7).
-              <span className="chrono-inline proposed-line">
-                {place} · {chosen.programSession.title}
-              </span>
-            ) : (
-              planHome && <span className="chrono-inline">à la maison</span>
-            )}
-          </button>
+          {bothPlans && !chosen.programSession ? (
+            <div className="start-pair" role="group" aria-label="Séances prévues">
+              {shownPlans.map((plan) => (
+                <button key={plan.id} type="button" className="btn primary huge" data-home-start="" onClick={() => void startPlanned(plan)}>
+                  <span className="start-pair-label">Démarrer · {planAtHome(plan) ? 'Maison' : 'Salle'}</span>
+                  <span className="start-pair-title">{titleOf(plan)}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <button type="button" className="btn primary huge" data-home-start="" onClick={() => void startPlanned(chosen.plan)}>
+              {chosen.programSession ? 'Démarrer la séance' : 'Démarrer la séance prévue'}
+              {chosen.programSession ? (
+                // Une seule ligne, tronquée au besoin : le bouton garde ses 88 px (« Démarrer » reste à l'écran, §3.7).
+                <span className="chrono-inline proposed-line">
+                  {place} · {chosen.programSession.title}
+                </span>
+              ) : (
+                planAtHome(chosen.plan) && <span className="chrono-inline">à la maison</span>
+              )}
+            </button>
+          )}
           <button type="button" className="btn big free-session" onClick={() => void start()}>
             {home ? 'Séance libre à la maison' : 'Séance libre'}
           </button>
@@ -173,20 +188,31 @@ export function Home() {
       )}
       <div className="home-actions">
         {completeButton}
-        {!active && plan && (
-          // Carte « Ma séance prévue » (version 1.40.0) : tout le cadre ouvre la préparation.
-          <button type="button" className="card action-card plan-summary" aria-label={`Ma séance prévue${planHome ? ' à la maison' : ''} : ${planNames}`} onClick={() => navigate('seance-prevue')}>
-            <span className="action-card-text">
-              <span className="action-card-title">{planHome ? 'Ma séance prévue à la maison' : 'Ma séance prévue'}</span>
-              <span className="action-card-sub plan-names" data-testid="plan-summary">
-                {planNames}
-              </span>
-            </span>
-            <span className="action-card-chevron" aria-hidden="true">
-              ›
-            </span>
-          </button>
-        )}
+        {!active &&
+          shownPlans.map((plan) => {
+            // Carte « Ma séance prévue » (version 1.40.0) : tout le cadre ouvre la préparation. À deux, chacune son lieu.
+            const at = planAtHome(plan) ? 'maison' : 'salle';
+            const title = `Ma séance prévue${at === 'maison' || bothPlans ? ` à la ${at}` : ''}`;
+            return (
+              <button
+                key={plan.id}
+                type="button"
+                className="card action-card plan-summary"
+                aria-label={`${title} : ${names(plan.items)}`}
+                onClick={() => navigate('seance-prevue', bothPlans ? at : '')}
+              >
+                <span className="action-card-text">
+                  <span className="action-card-title">{title}</span>
+                  <span className="action-card-sub plan-names" data-testid="plan-summary">
+                    {names(plan.items)}
+                  </span>
+                </span>
+                <span className="action-card-chevron" aria-hidden="true">
+                  ›
+                </span>
+              </button>
+            );
+          })}
         {!active && chosen?.programSession && (
           // Séance du programme proposée (version 1.65.0) : tout le cadre ouvre sa préparation.
           <button type="button" className="card action-card program-proposed" onClick={() => navigate('programme', chosen.plan.id)}>
@@ -224,8 +250,9 @@ export function Home() {
         <ActivityEntry
           before={
             !active &&
-            !plan && (
-              <button type="button" className="btn prepare-plan" onClick={() => navigate('seance-prevue')}>
+            !bothPlans && (
+              // Avec une séance prévue (version 1.68.0) : celle de l'autre lieu, encore libre.
+              <button type="button" className="btn prepare-plan" onClick={() => navigate('seance-prevue', plans[0] ? (planAtHome(plans[0]) ? 'salle' : 'maison') : '')}>
                 Préparer ma prochaine séance
               </button>
             )

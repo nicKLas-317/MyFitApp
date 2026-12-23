@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { SessionPlan } from '../../domain/types';
 import { useApp } from '../../app/store';
-import { navigate, navigateBack } from '../../app/hooks';
+import { navigate, navigateBack, navigateReplace } from '../../app/hooks';
 import { displayName } from '../../library/catalog';
 import { perDumbbell } from '../../library/search';
 import { newId } from '../../session/ops';
@@ -27,7 +27,7 @@ import { SheetLink } from '../SheetLink';
 import { groupColorProps } from '../groupColors';
 import { cardHint, NextTarget } from '../TargetSummary';
 import { pendingPlanHome, setPendingPlanHome } from '../planLocation';
-import { usePlanTarget } from '../planTarget';
+import { usePlanTarget, type PlanPlace } from '../planTarget';
 import { programSessionDone } from '../../plan/program';
 import { ProgramSessionInfo } from '../ProgramSessionInfo';
 
@@ -36,14 +36,16 @@ import { ProgramSessionInfo } from '../ProgramSessionInfo';
  * dans un seul ordre (réordonnable), chaque exercice avec la charge et la cible que le moteur donne aujourd'hui pour ce
  * lieu, comme la carte en séance. Rien n'est saisi :
  * charge et cible sont recalculées au démarrage. Chaque modification est enregistrée aussitôt ; un plan vidé est supprimé.
+ * Version 1.68.0 : une séance prévue par lieu. Dès qu'il y en a deux, ou que l'adresse donne le lieu (`place`), les puces
+ * « Salle » / « Maison » ouvrent celle de ce lieu ; sinon, elles changent le lieu de la seule séance prévue.
  */
-export function PlanScreen({ programSessionId }: { programSessionId?: string } = {}) {
-  const { variants, ctxFor, cardioMachines, active, sessions, commit } = useApp();
+export function PlanScreen({ programSessionId, place }: { programSessionId?: string; place?: PlanPlace } = {}) {
+  const { variants, ctxFor, cardioMachines, active, sessions, commit, plans } = useApp();
   // Séance prévue, ou séance du programme de la semaine (version 1.64.0).
-  const target = usePlanTarget(programSessionId);
+  const target = usePlanTarget(programSessionId, place);
   const { plan, programSession: ps } = target;
   // Saisie en cours (cardio ajouté ou corrigé, suppression à confirmer), retrouvée au retour d'une fiche (version 1.48.0).
-  const memory = useEntryMemory(ps ? `programme-${ps.id}` : 'seance-prevue', () => ({
+  const memory = useEntryMemory(ps ? `programme-${ps.id}` : `seance-prevue${place ? `-${place}` : ''}`, () => ({
     adding: false,
     cardio: { current: null } as CardioFormMemory,
     edit: { editing: null, form: { current: null } } as CardioEditMemory,
@@ -62,11 +64,15 @@ export function PlanScreen({ programSessionId }: { programSessionId?: string } =
   };
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(pendingPlanHome);
-  const home = plan ? planAtHome(plan) : pending;
+  const home = plan ? planAtHome(plan) : place ? target.home : pending;
   const done = ps ? programSessionDone(ps, sessions) : [];
 
   /** Salle ou maison : enregistré dans le plan, ou gardé jusqu'au premier élément d'un plan vide. */
   function chooseHome(next: boolean) {
+    if (!ps && (place || plans.length > 1)) {
+      if (next !== home) navigateReplace('seance-prevue', next ? 'maison' : 'salle');
+      return;
+    }
     setPendingPlanHome(next);
     setPending(next);
     if (plan) void save(setPlanLocation(plan, next, now()));

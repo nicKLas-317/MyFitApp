@@ -12,7 +12,7 @@ import { sanitizeIgnoredAlerts, type IgnoredAlerts } from '../analysis/groupAler
 import { sanitizeIgnoredJointAlerts, type IgnoredJointAlerts } from '../analysis/jointAlerts';
 import { sanitizeSetsHintDismissed, type SetsHintDismissed } from '../analysis/setsHint';
 import { sanitizeActivities, sanitizeHabits, type ActivityRecord, type Habit } from '../activities/model';
-import { sanitizePlan } from '../plan/model';
+import { readPlans } from '../plan/plans';
 import type { Repository } from '../storage/db';
 
 export function upsert<T extends { id: string }>(list: readonly T[], items: readonly T[]): T[] {
@@ -46,14 +46,15 @@ export interface StoredData {
   setsHintDismissed: SetsHintDismissed;
   habits: Habit[];
   activities: ActivityRecord[];
-  plan: SessionPlan | null;
+  /** Séances prévues, une par lieu au plus (version 1.68.0), la salle d'abord. */
+  plans: SessionPlan[];
   /** Programme de la semaine (version 1.64.0) et le précédent, remplacé par un nouveau collage. */
   program: WeekProgram | null;
   programPrevious: WeekProgram | null;
 }
 
 export async function loadStored(repo: Repository): Promise<StoredData> {
-  const [sessions, exercises, exportedAt, recap, machines, machinesVersion, reports, seen, habits, activities, plan, ignored, coachSent, setsHints, ignoredJoints, program, programPrevious] = await Promise.all([
+  const [sessions, exercises, exportedAt, recap, machines, machinesVersion, reports, seen, habits, activities, plan, ignored, coachSent, setsHints, ignoredJoints, program, programPrevious, homePlan] = await Promise.all([
     repo.loadSessions(),
     repo.loadExercises(),
     repo.getMeta<number>('lastExportAt'),
@@ -71,6 +72,7 @@ export async function loadStored(repo: Repository): Promise<StoredData> {
     repo.getMeta<unknown>('jointAlertsIgnored'),
     repo.getMeta<unknown>('program'),
     repo.getMeta<unknown>('programPrevious'),
+    repo.getMeta<unknown>('homePlan'),
   ]);
   // Installation antérieure au cardio : aucune liste enregistrée, la liste par défaut s'applique.
   // Liste enregistrée par une version antérieure : les nouvelles machines sont ajoutées une seule fois.
@@ -91,7 +93,7 @@ export async function loadStored(repo: Repository): Promise<StoredData> {
     setsHintDismissed: sanitizeSetsHintDismissed(setsHints),
     habits: sanitizeHabits(habits),
     activities: sanitizeActivities(activities),
-    plan: sanitizePlan(plan),
+    plans: readPlans(plan, homePlan),
     program: sanitizeProgram(program),
     programPrevious: sanitizeProgram(programPrevious),
   };

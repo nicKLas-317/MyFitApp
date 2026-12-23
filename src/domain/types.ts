@@ -208,7 +208,7 @@ export interface PlanCardio {
 /** Élément d'une séance prévue : musculation et cardio dans un seul ordre (version 1.23.2). */
 export type PlanItem = PlanExercise | PlanCardio;
 
-/** Séance prévue (§5.9) : une seule à la fois, proposée jusqu'à ce qu'une séance démarrée à partir d'elle soit terminée. */
+/** Séance prévue (§5.9) : une par lieu au plus (version 1.68.0), proposée jusqu'à ce qu'une séance démarrée à partir d'elle soit terminée. */
 export interface SessionPlan {
   id: string;
   createdAt: number;

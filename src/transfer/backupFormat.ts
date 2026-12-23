@@ -25,6 +25,11 @@ export interface Backup {
   /** Séance prévue (§5.9), null sans plan ; absente d'une sauvegarde antérieure à la version 1.23.0. */
   plan: SessionPlan | null;
   /**
+   * Séance prévue à la maison (version 1.68.0), champ facultatif : seulement quand deux séances sont prévues, `plan`
+   * étant alors celle de la salle. Une seule séance prévue, à la salle ou à la maison, reste dans `plan`.
+   */
+  homePlan?: SessionPlan;
+  /**
    * Programme de la semaine (version 1.64.0), champ facultatif : absent d'une sauvegarde antérieure, ou sans
    * programme. Format `schemaVersion` 7 inchangé. Le programme précédent reste sur l'appareil.
    */

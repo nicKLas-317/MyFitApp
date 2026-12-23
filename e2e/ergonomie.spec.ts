@@ -28,20 +28,26 @@ const PLAN: SessionPlan = {
   ],
 };
 
+const HOME_PLAN: SessionPlan = {
+  id: 'plan-maison', createdAt: 0, updatedAt: 0, location: 'maison',
+  items: [{ kind: 'exercise', variantId: 'crunch-sol' }, { kind: 'exercise', variantId: 'pompes' }],
+};
+
 /** Enregistre (ou supprime) la séance prévue dans la base, puis recharge l'appli. */
-async function setPlan(page: Page, plan: SessionPlan | null): Promise<void> {
+async function setPlan(page: Page, plan: SessionPlan | null, homePlan: SessionPlan | null = null): Promise<void> {
   await page.evaluate(
-    (value) =>
+    ([value, second]) =>
       new Promise<void>((resolve, reject) => {
         const open = indexedDB.open('myfitapp');
         open.onsuccess = () => {
           const tx = open.result.transaction('meta', 'readwrite');
           tx.objectStore('meta').put(value, 'plan');
+          tx.objectStore('meta').put(second, 'homePlan');
           tx.oncomplete = () => (open.result.close(), resolve());
           tx.onerror = () => reject(tx.error);
         };
       }),
-    plan,
+    [plan, homePlan] as const,
   );
   await reloadAfterWrites(page);
   await expect(page.locator('main').first()).toBeVisible();
@@ -446,6 +452,17 @@ const SCREENS_225: [string, (page: Page) => Promise<void>][] = [
     ['Accueil avec une séance prévue', async (page: Page) => {
       await page.goto('./');
       await setPlan(page, PLAN);
+    }],
+    // Une séance prévue par lieu (version 1.68.0) : deux boutons, deux cartes ; préparation de celle de la maison.
+    ['Accueil avec deux séances prévues', async (page: Page) => {
+      await page.goto('./');
+      await setPlan(page, PLAN, HOME_PLAN);
+      await expect(page.getByRole('group', { name: 'Séances prévues' }).getByRole('button')).toHaveCount(2);
+    }],
+    ['Séance prévue à la maison, avec une à la salle', async (page: Page) => {
+      await page.goto('./#/seance-prevue/maison');
+      await setPlan(page, PLAN, HOME_PLAN);
+      await expect(page.locator('.plan-item')).toHaveCount(2);
     }],
     ['Séance prévue', async (page: Page) => {
       await page.goto('./#/seance-prevue');

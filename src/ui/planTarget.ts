@@ -2,11 +2,17 @@ import type { ProgramSession, SessionPlan } from '../domain/types';
 import { useApp } from '../app/store';
 import { planAtHome } from '../plan/model';
 import { removeProgramSession, updateProgramSession } from '../plan/program';
+import { planOf, putPlan } from '../plan/plans';
 import { pendingPlanHome } from './planLocation';
 
+/** Lieu donné par l'adresse (« #/seance-prevue/maison », version 1.68.0). */
+export type PlanPlace = 'salle' | 'maison';
+export const isPlanPlace = (value: string | undefined): value is PlanPlace => value === 'salle' || value === 'maison';
+
 /**
- * Ce que préparent l'écran de préparation et l'écran d'ajout : la séance prévue unique (§5.9), ou une séance du
- * programme de la semaine (version 1.64.0, `programSessionId`), enregistrée dans le programme.
+ * Ce que préparent l'écran de préparation et l'écran d'ajout : une séance prévue (§5.9), ou une séance du programme de
+ * la semaine (version 1.64.0, `programSessionId`), enregistrée dans le programme. `place` (version 1.68.0) : la séance
+ * prévue de ce lieu, existante ou à préparer ; sans lieu, la seule séance prévue.
  */
 export interface PlanTarget {
   plan: SessionPlan | null;
@@ -16,14 +22,22 @@ export interface PlanTarget {
   missing: boolean;
   save(next: SessionPlan | null): Promise<boolean>;
   home: boolean;
-  /** Route de la préparation (« seance-prevue », ou « programme », id). */
+  /** Route de la préparation (« seance-prevue », « seance-prevue », lieu, ou « programme », id). */
   route: string[];
 }
 
-export function usePlanTarget(programSessionId?: string): PlanTarget {
-  const { plan, savePlan, program, saveProgram } = useApp();
+export function usePlanTarget(programSessionId?: string, place?: PlanPlace): PlanTarget {
+  const { plans, savePlans, program, saveProgram } = useApp();
   if (programSessionId === undefined) {
-    return { plan, programSession: null, missing: false, save: savePlan, home: plan ? planAtHome(plan) : pendingPlanHome(), route: ['seance-prevue'] };
+    const plan = place ? planOf(plans, place === 'maison') : (plans[0] ?? null);
+    return {
+      plan,
+      programSession: null,
+      missing: false,
+      save: (next) => savePlans(putPlan(plans, plan, next)),
+      home: place ? place === 'maison' : plan ? planAtHome(plan) : pendingPlanHome(),
+      route: place ? ['seance-prevue', place] : ['seance-prevue'],
+    };
   }
   const ps = program?.sessions.find((s) => s.id === programSessionId) ?? null;
   return {

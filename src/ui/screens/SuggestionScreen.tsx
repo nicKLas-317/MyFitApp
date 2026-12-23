@@ -8,6 +8,7 @@ import { MUSCLE_GROUP_LABELS } from '../../library/seed';
 import { newId } from '../../session/ops';
 import { formatCardio } from '../../cardio/model';
 import { plannedPerformance, startFromPlan } from '../../plan/model';
+import { planOf, putPlan } from '../../plan/plans';
 import { SUGGEST_MAX, suggestionDueToday, suggestionPlan, type SkipReason } from '../../plan/suggest';
 import { groupColorProps } from '../groupColors';
 import { SheetLink } from '../SheetLink';
@@ -24,7 +25,9 @@ const names = (groups: readonly MuscleGroup[]) => groups.map((g) => MUSCLE_GROUP
  * une séance prévue sans toucher au plan.
  */
 export function SuggestionScreen() {
-  const { active, plan, savePlan, variants, ctxFor, commit, recapSettings } = useApp();
+  const { active, plans, savePlans, variants, ctxFor, commit, recapSettings } = useApp();
+  // Séance à la salle : elle ne remplace que la séance prévue à la salle (version 1.68.0).
+  const plan = planOf(plans, false);
   const suggestion = useWeekSuggestion();
   // Confirmation « Remplacer ma séance prévue » ouverte : retrouvée au retour d'une fiche (version 1.48.0).
   const memory = useEntryMemory('suggestion', () => ({ confirmReplace: false }));
@@ -70,9 +73,9 @@ export function SuggestionScreen() {
 
   async function makePlan() {
     setConfirmReplace(false);
-    const ok = await savePlan(suggestionPlan(s, Date.now(), newId));
+    const ok = await savePlans(putPlan(plans, plan, suggestionPlan(s, Date.now(), newId)));
     setFailed(!ok);
-    if (ok) navigate('seance-prevue');
+    if (ok) navigate('seance-prevue', planOf(plans, true) ? 'salle' : '');
   }
 
   const skipped = (reason: SkipReason) => s.skipped.filter((x) => x.reason === reason).map((x) => x.group);

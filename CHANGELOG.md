@@ -4,6 +4,15 @@ Ce qui a changé à chaque version de MyFitApp, de la plus récente à la plus a
 
 Les commits sans changement de numéro (documentation, tests, workflow) sont rangés sous la version en cours à ce moment-là.
 
+## 1.68.0 — 23 déc. 2026
+
+Une séance prévue par lieu : jusqu'à deux en même temps, une à la salle et une à la maison (§5.9).
+- « Préparer ma prochaine séance » reste proposé avec une séance prévue et ouvre l'autre lieu ; les puces « Salle » / « Maison » ouvrent alors la séance prévue de ce lieu, sans doublon
+- Accueil à deux : « Démarrer · Maison » et « Démarrer · Salle » côte à côte, chacun avec le titre de sa séance, quels que soient l'heure et le lieu choisi ; deux cartes avec leur lieu ; chacune est consommée seule, puis le bouton unique revient
+- Sauvegarde et import : seconde séance prévue dans le champ facultatif `homePlan` (format 7 inchangé, ancienne sauvegarde lue telle quelle), fusion lieu par lieu
+- Export pour le coach : `seances_prevues`, les séances prévues au moment de l'export
+- N'est plus vrai : une seule séance prévue à la fois ; « Préparer ma prochaine séance » masqué dès qu'il y en a une ; « En faire ma séance prévue » qui remplaçait aussi une séance prévue à la maison
+
 ## 1.67.1 — 22 déc. 2026
 
 Durée totale des bilans sans fausse baisse, et lieu proposé selon l'heure sur l'accueil (§19.7, §5.10).

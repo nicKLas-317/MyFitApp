@@ -1,6 +1,6 @@
 /**
  * Séance proposée sur l'accueil (version 1.65.0, §5.20) : pour le lieu choisi, la file d'attente est la séance prévue
- * unique si elle est de ce lieu, puis les séances non faites du programme de la semaine, dans leur ordre de priorité.
+ * de ce lieu s'il y en a une, puis les séances non faites du programme de la semaine, dans leur ordre de priorité.
  * La séance proposée est la première qui n'est pas écartée par une activité faite la veille (« Pas le lendemain du
  * badminton ») ; une activité habituelle d'hier encore sans réponse compte comme faite (un « Non » la rétablit).
  * Toutes écartées : rien de proposé (séance libre). Fonctions pures.
@@ -14,9 +14,9 @@ import { programSessionDone } from './program';
 
 export interface QueueEntry {
   plan: SessionPlan;
-  /** Séance du programme ; absente pour la séance prévue unique. */
+  /** Séance du programme ; absente pour la séance prévue. */
   programSession: ProgramSession | null;
-  /** Rang dans le programme (1 pour la première séance) ; absent pour la séance prévue unique. */
+  /** Rang dans le programme (1 pour la première séance) ; absent pour la séance prévue. */
   rank: number | null;
   /** Activité faite la veille qui écarte cette séance (« badminton ») ; null sinon. */
   blockedBy: string | null;

@@ -3,7 +3,8 @@ import type { Exercise, MuscleGroup, Session, WeekProgram } from '../domain/type
 import { cardioBlockErrors } from '../cardio/model';
 import { isValidHeight, isValidWeighIn } from '../body/model';
 import { activityErrors } from '../activities/model';
-import { legacyPlanErrors, migratePlan, planErrors, planExercises, planOriginErrors } from '../plan/model';
+import { legacyPlanErrors, planErrors, planExercises, planOriginErrors } from '../plan/model';
+import { readPlans } from '../plan/plans';
 import { programErrors, programVariantIds } from '../plan/program';
 import { isIsoDate } from '../session/format';
 import { HOME_MINUTES_MAX } from '../session/homeDuration';
@@ -155,6 +156,12 @@ export function validateBackup(data: Obj): string[] {
   if (data.plan !== undefined && data.plan !== null) {
     errors.push(...(isInt(data.schemaVersion) && data.schemaVersion < 5 ? legacyPlanErrors(data.plan) : planErrors(data.plan)));
   }
+  // Seconde séance prévue (version 1.68.0) : à la maison, et seulement avec une séance prévue à la salle.
+  if (data.homePlan !== undefined) {
+    errors.push(...planErrors(data.homePlan, 'homePlan'));
+    if (!isObj(data.homePlan) || data.homePlan.location !== 'maison') errors.push('homePlan : séance prévue à la maison attendue.');
+    if (!isObj(data.plan) || data.plan.location === 'maison') errors.push('homePlan : deux séances prévues au même lieu, ou aucune à la salle.');
+  }
   if (data.program !== undefined) errors.push(...programErrors(data.program));
   if (errors.length > 0) return errors;
 
@@ -192,8 +199,7 @@ export function validateBackup(data: Obj): string[] {
     }
   }
   if (active > 1) errors.push('Plusieurs séances en cours.');
-  const plan = migratePlan(data.plan);
-  for (const e of plan ? planExercises(plan) : []) {
+  for (const e of readPlans(data.plan, data.homePlan).flatMap(planExercises)) {
     if (!variantIds.has(e.variantId)) errors.push(`Séance prévue : exercice inconnu ${e.variantId}.`);
   }
   for (const id of data.program !== undefined ? new Set(programVariantIds(data.program as WeekProgram)) : []) {

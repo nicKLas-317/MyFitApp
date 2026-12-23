@@ -3764,3 +3764,29 @@ fieldset.frame > legend + * {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+/* Deux séances prévues (version 1.68.0) : un bouton par lieu, côte à côte, même hauteur ; titre sur deux lignes au plus. */
+.start-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.start-pair .btn {
+  padding: var(--space-1);
+}
+
+.start-pair-label {
+  font-size: var(--fs-3);
+  font-weight: 700;
+}
+
+.start-pair-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--fs-1);
+  font-weight: 500;
+}

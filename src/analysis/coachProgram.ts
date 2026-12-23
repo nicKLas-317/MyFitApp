@@ -8,7 +8,7 @@
  */
 import { cardioOf, formatCardio } from '../cardio/model';
 import { localDate } from '../domain/calendar';
-import type { CardioBlock, Exercise, PlanItem, ProgramSession, Session, WeekProgram } from '../domain/types';
+import type { CardioBlock, Exercise, PlanItem, ProgramSession, Session, SessionPlan, WeekProgram } from '../domain/types';
 import { resolveConfig, type EngineSettings } from '../engine';
 import { displayName, indexVariants, variantLabel, type VariantRef } from '../library/catalog';
 import { programSessionDone } from '../plan/program';
@@ -140,6 +140,20 @@ export function coachPrograms(
   );
   if (active.length === 0) return 'aucun programme collé pendant la semaine exportée';
   return active.map((p) => programView(ctx, p, args.sessions, end));
+}
+
+/**
+ * Séances prévues (§5.9, version 1.68.0), une par lieu au plus, telles qu'elles sont au moment de l'export (pas à la fin
+ * de la semaine exportée : elles ne sont pas encore faites).
+ */
+export function coachPlans(plans: readonly SessionPlan[], exercises: readonly Exercise[], settings: EngineSettings) {
+  if (plans.length === 0) return 'aucune séance prévue au moment de l’export';
+  const ctx: Ctx = { refs: indexVariants(exercises), settings };
+  return plans.map((plan) => ({
+    lieu: plan.location === 'maison' ? 'maison' : 'salle',
+    preparee_le: localDate(plan.createdAt),
+    prevu: plan.items.map((item) => itemText(ctx, item)),
+  }));
 }
 
 /** « Séance 3 · Salle · Pectoraux, triceps, épaules » : la séance du programme d'origine d'une séance, s'il y en a une. */

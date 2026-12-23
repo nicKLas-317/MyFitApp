@@ -82,10 +82,10 @@ export interface AppValue {
   addActivity(record: ActivityRecord): Promise<boolean>;
   /** Supprime une activité confirmée (historique) : la question ne revient pas pour ce jour. */
   removeActivity(id: string): Promise<boolean>;
-  /** Séance prévue (§5.9), tant qu'elle n'a pas été réalisée ; null sans plan. */
-  plan: SessionPlan | null;
-  /** Enregistre la séance prévue (null : la supprime) ; l'état n'est mis à jour qu'en cas de succès. */
-  savePlan(next: SessionPlan | null): Promise<boolean>;
+  /** Séances prévues (§5.9), une par lieu au plus (version 1.68.0), tant qu'elles n'ont pas été réalisées. */
+  plans: SessionPlan[];
+  /** Enregistre toutes les séances prévues ; l'état n'est mis à jour qu'en cas de succès. */
+  savePlans(next: SessionPlan[]): Promise<boolean>;
   /** Programme de la semaine collé (version 1.64.0) ; null sans programme. */
   program: WeekProgram | null;
   /** Programme précédent, remplacé par un nouveau collage (un seul), pour l'export pour le coach. */
@@ -126,6 +126,8 @@ export interface ImportData {
   activities?: readonly ActivityRecord[];
   /** Séance prévue après l'import (null : aucune) ; absente : inchangée. */
   plan?: SessionPlan | null;
+  /** Celle de la maison, quand `plan` est celle de la salle (version 1.68.0) ; lue seulement avec `plan`. */
+  homePlan?: SessionPlan | null;
   /** Programme de la semaine après l'import (null : aucun) ; absent : inchangé (version 1.64.0). */
   program?: WeekProgram | null;
   /** Remplacement global, après confirmation explicite uniquement. */

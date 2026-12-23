@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import type { Exercise, MuscleGroup, Variant, VariantConfig } from '../../domain/types';
+import type { PlanPlace } from '../planTarget';
 import { useApp } from '../../app/store';
 import { navigateBack, navigateReplace } from '../../app/hooks';
 import { DEFAULT_VARIANT_CONFIG, homeRange, resolveConfig } from '../../engine';
@@ -56,6 +57,8 @@ interface Props {
   forSession?: boolean;
   /** Création depuis l'ajout à la séance prévue (§5.9) : l'exercice créé y est ajouté. */
   forPlan?: boolean;
+  /** Lieu de la séance prévue, quand l'adresse le donne (version 1.68.0). */
+  place?: PlanPlace;
 }
 
 /** Plage de type `to` : celle par défaut (8 à 12, 10 à 40, 20 à 60 s) si la plage n'avait pas été changée. */
@@ -78,7 +81,7 @@ function kindPatch(v: VariantForm, to: ExerciseKind): Partial<VariantForm> {
 }
 
 /** Création et modification d'un exercice et de ses variantes (§4.3, §14). */
-export function ExerciseEdit({ exerciseId, initialName = '', forSession = false, forPlan = false }: Props) {
+export function ExerciseEdit({ exerciseId, initialName = '', forSession = false, forPlan = false, place }: Props) {
   const { exercises, sessions, settings, saveExercises, deleteExercise } = useApp();
   const id = useId();
   const original = exerciseId ? exercises.find((e) => e.id === exerciseId) : undefined;
@@ -143,7 +146,7 @@ export function ExerciseEdit({ exerciseId, initialName = '', forSession = false,
     : forSession
       ? '#/ajouter'
       : forPlan
-        ? '#/seance-prevue/ajouter'
+        ? `#/seance-prevue/${place ? `${place}/` : ''}ajouter`
         : '#/bibliotheque';
 
   function patchVariant(vid: string, patch: Partial<VariantForm>) {
@@ -227,7 +230,7 @@ export function ExerciseEdit({ exerciseId, initialName = '', forSession = false,
     setFailed(!ok);
     if (!ok) return;
     if (!original && forSession) navigateReplace('ajouter', result.exercise.id);
-    else if (!original && forPlan) navigateReplace('seance-prevue', 'ajouter', result.exercise.id);
+    else if (!original && forPlan) navigateReplace('seance-prevue', ...(place ? [place] : []), 'ajouter', result.exercise.id);
     else if (original) navigateBack('exercice', result.exercise.id);
     else navigateReplace('exercice', result.exercise.id);
   }

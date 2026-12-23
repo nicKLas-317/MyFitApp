@@ -10,7 +10,7 @@ import type { WeighIn } from '../body/model';
 import { cardioOf, formatCardio } from '../cardio/model';
 import { localDate, sessionStartTime, weekStart } from '../domain/calendar';
 import { MAIN_GROUPS, parentGroup, recapGroupOf } from '../domain/muscleGroups';
-import type { CardioMachine, Exercise, MuscleGroup, Performance, Session, Status, WeekProgram } from '../domain/types';
+import type { CardioMachine, Exercise, MuscleGroup, Performance, Session, SessionPlan, Status, WeekProgram } from '../domain/types';
 import {
   HOME_SUFFIX,
   rebuildProfile,
@@ -28,7 +28,7 @@ import { coachWeek, DAY_MONTH_YEAR } from './coachPeriod';
 import { clock, FEELINGS, groupLabel, loadField, nextTargetText, rangeText, recommendationText, round1, typeOf, weekday } from './coachFormat';
 import { coachJson } from './coachJson';
 import { coachLibrary } from './coachLibrary';
-import { coachPrograms, programOrigins } from './coachProgram';
+import { coachPlans, coachPrograms, programOrigins } from './coachProgram';
 import { coachProgramRules, coachRules } from './coachRules';
 import { formatLoad } from '../session/format';
 import { elapsedMs } from '../session/ops';
@@ -79,6 +79,8 @@ export interface CoachInput {
   /** Programme de la semaine en cours et précédent (§5.20, version 1.66.0). */
   program?: WeekProgram | null;
   programPrevious?: WeekProgram | null;
+  /** Séances prévues pas encore faites, une par lieu au plus (§5.9, version 1.68.0). */
+  plans?: readonly SessionPlan[];
   appVersion: string;
   now: number;
 }
@@ -515,6 +517,7 @@ export function buildCoachExport(input: CoachInput) {
       { current: input.program ?? null, previous: input.programPrevious ?? null, sessions, exercises: input.exercises, settings: input.settings },
       period,
     ),
+    seances_prevues: coachPlans(input.plans ?? [], input.exercises, input.settings),
     semaine,
     recapitulatif,
     exercices,

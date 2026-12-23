@@ -1,5 +1,5 @@
 /**
- * Séance prévue (§5.9) : préparée au calme, une seule à la fois, puis démarrée en un appui, à la salle ou à la maison
+ * Séance prévue (§5.9) : préparée au calme, une par lieu au plus (`plans.ts`), puis démarrée en un appui, à la salle ou à la maison
  * (version 1.63.0).
  * Le plan ne fige ni charge ni cible : le moteur les donne à la préparation et les recalcule au démarrage (une séance
  * faite entre-temps est prise en compte). Il reste proposé jusqu'à ce qu'une séance démarrée à partir de lui soit

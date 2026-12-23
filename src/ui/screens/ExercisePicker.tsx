@@ -6,18 +6,18 @@ import { addExercise, checkWeight, findPerformance, newId } from '../../session/
 import { kgUnit } from '../../session/format';
 import { perDumbbell } from '../../library/search';
 import { addToPlan, inPlan, newPlan } from '../../plan/model';
-import { usePlanTarget } from '../planTarget';
+import { usePlanTarget, type PlanPlace } from '../planTarget';
 import { ExerciseBrowser } from '../library/ExerciseBrowser';
 
 /**
  * Choix d'un exercice pour la séance en cours (§5.2), avec la recherche de la bibliothèque (§4.1).
  * `variantId` (route `#/ajouter/<id>`) ajoute directement cet exercice, poids de départ demandé si besoin.
- * `forPlan` : même écran pour la séance prévue (§5.9, route `#/seance-prevue/ajouter`).
+ * `forPlan` : même écran pour la séance prévue (§5.9, route `#/seance-prevue/ajouter`, ou `#/seance-prevue/<lieu>/ajouter`).
  */
-export function ExercisePicker({ variantId, forPlan = false, programSessionId }: { variantId?: string; forPlan?: boolean; programSessionId?: string }) {
+export function ExercisePicker({ variantId, forPlan = false, programSessionId, place }: { variantId?: string; forPlan?: boolean; programSessionId?: string; place?: PlanPlace }) {
   const { active, variants, ctxFor, commit } = useApp();
   // Séance prévue, ou séance du programme de la semaine (version 1.64.0).
-  const target = usePlanTarget(programSessionId);
+  const target = usePlanTarget(programSessionId, place);
   const { plan, save: savePlan } = target;
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState('');
@@ -172,7 +172,7 @@ export function ExercisePicker({ variantId, forPlan = false, programSessionId }:
           note={(ref) =>
             forPlan ? (inPlan(plan, ref.variant.id) ? 'déjà prévu' : null) : active && findPerformance(active, ref.variant.id) ? 'dans la séance' : null
           }
-          createHref={(q) => (programSessionId ? `#/nouvel-exercice/${encodeURIComponent(q)}` : `#/nouvel-exercice/${encodeURIComponent(q)}/${forPlan ? 'prevue' : 'seance'}`)}
+          createHref={(q) => (programSessionId ? `#/nouvel-exercice/${encodeURIComponent(q)}` : `#/nouvel-exercice/${encodeURIComponent(q)}/${forPlan ? `prevue${place ? `/${place}` : ''}` : 'seance'}`)}
           home={home}
           pickerOrder
         />

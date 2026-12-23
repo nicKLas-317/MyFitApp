@@ -4,7 +4,7 @@
  *   activités habituelles hors salle et leurs réponses, séance prévue en un seul ordre, musculation et cardio mêlés,
  *   lieu des séances : `location` « maison », absent = salle ; séance complétée le jour même : `pauseMs`, et `locked`
  *   tant qu'elle est en cours ; éléments remis à plus tard : `later`, pendant la séance seulement, version 1.29.0 ; durée à la maison : `homeMinutes`
- *   et `homeLive`, version 1.61.0).
+ *   et `homeLive`, version 1.61.0 ; seconde séance prévue, à la maison : `homePlan`, version 1.68.0).
  * - schemaVersion 6 : identique, sans séance complétée ; lu tel quel.
  * - schemaVersion 5 : identique, sans lieu (toutes les séances sont à la salle) ; lu tel quel.
  * - schemaVersion 4 : séance prévue en deux listes (exercices, puis cardio), versions 1.23.0 et 1.23.1 ; migrée sans perte.
@@ -41,6 +41,7 @@ export function buildBackup(
     settings?: Record<string, unknown>;
     activities?: readonly ActivityRecord[];
     plan?: SessionPlan | null;
+    homePlan?: SessionPlan | null;
     program?: WeekProgram | null;
   },
   now: number,
@@ -55,6 +56,7 @@ export function buildBackup(
     bodyTracking: data.bodyTracking ?? EMPTY_BODY,
     activities: [...(data.activities ?? [])],
     plan: data.plan ?? null,
+    ...(data.homePlan ? { homePlan: data.homePlan } : {}),
     ...(data.program ? { program: data.program } : {}),
   };
 }
