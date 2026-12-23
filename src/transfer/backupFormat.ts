@@ -15,6 +15,11 @@ export interface Backup {
   app: typeof APP_ID;
   schemaVersion: typeof SCHEMA_VERSION;
   exportedAt: string;
+  /**
+   * Version de la bibliothèque d'exercices de l'appareil (version 1.68.3), champ facultatif : absent d'une sauvegarde
+   * antérieure, où elle est déduite. Un remplacement ajoute ce que les versions suivantes ont apporté.
+   */
+  libraryVersion?: number;
   sessions: Session[];
   exercises: Exercise[];
   /** Réglages généraux ; les réglages par exercice sont portés par les variantes. */

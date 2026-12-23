@@ -129,6 +129,7 @@ export function validateBackup(data: Obj): string[] {
   const exercises = data.exercises as unknown[];
   exercises.forEach((e, i) => validateExercise(e, `exercises[${i}]`, errors));
   sessions.forEach((s, i) => validateSession(s, `sessions[${i}]`, errors));
+  if (data.libraryVersion !== undefined && !(isInt(data.libraryVersion) && data.libraryVersion >= 1)) errors.push('libraryVersion invalide.');
   if (data.settings !== undefined && !isObj(data.settings)) errors.push('settings invalide.');
   const body = data.bodyTracking;
   if (body !== undefined) {

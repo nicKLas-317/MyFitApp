@@ -16,7 +16,7 @@
  */
 import type { CardioMachine, Exercise } from '../domain/types';
 import { DEFAULT_CARDIO_MACHINES } from '../cardio/model';
-import { redefineSeedExercises } from '../library/seed';
+import { redefineSeedExercises, SEED_VERSION } from '../library/seed';
 import { EMPTY_BODY, type BodyTracking } from '../body/model';
 import type { ActivityRecord } from '../activities/model';
 import type { SessionPlan, Session, WeekProgram } from '../domain/types';
@@ -50,6 +50,7 @@ export function buildBackup(
     app: APP_ID,
     schemaVersion: SCHEMA_VERSION,
     exportedAt: new Date(now).toISOString(),
+    libraryVersion: SEED_VERSION,
     sessions: [...data.sessions],
     exercises: [...data.exercises],
     settings: { ...data.settings },

@@ -4,6 +4,7 @@
  */
 import type { Exercise, Session, Variant } from '../domain/types';
 import { SEED_EXERCISES, sameGroups, sameNaming, seedNamings, seedSecondaryGroups } from '../library/seed';
+import { guessLibraryVersion, upgradeLibrary } from '../library/upgrade';
 import { normalizeName } from '../library/text';
 import { findDuplicates } from './draftFinalize';
 import type { Backup } from './backupFormat';
@@ -101,7 +102,8 @@ export function planImport(
   };
   if (options.mode === 'replace') {
     plan.sessions = [...backup.sessions];
-    plan.exercises = [...backup.exercises];
+    // Sauvegarde antérieure : ce que la bibliothèque a reçu depuis est ajouté, comme à la mise à jour (version 1.68.3).
+    plan.exercises = upgradeLibrary(backup.exercises, backup.libraryVersion ?? guessLibraryVersion(backup.exercises));
     return plan;
   }
 

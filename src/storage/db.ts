@@ -1,19 +1,8 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { commitNow, STRICT } from './commit';
 import type { Exercise, Session } from '../domain/types';
-import {
-  SEED_ADDITIONS,
-  SEED_EXERCISES,
-  SEED_GRIP_EXERCISES,
-  SEED_GROUP_UPDATES,
-  SEED_UPDATES,
-  SEED_VARIANT_UPDATES,
-  SEED_VERSION,
-  redefineSeedExercise,
-  sameGroups,
-  sameNaming,
-} from '../library/seed';
-import { addGrips, addSeedVariants } from '../library/edit';
+import { SEED_VERSION } from '../library/seed';
+import { libraryUpdates } from '../library/upgrade';
 import { fixPlusEqualFeelings } from '../transfer/feelings';
 
 /** Correction « += » → Moyen déjà appliquée à cette base. */
@@ -158,59 +147,11 @@ export class Repository {
     const seeded = await this.getMeta<boolean>('seeded');
     const version = seeded ? ((await this.getMeta<number>('seedVersion')) ?? 1) : 0;
     if (version >= SEED_VERSION) return;
-    const wanted =
-      version === 0
-        ? SEED_EXERCISES
-        : SEED_EXERCISES.filter((e) => Object.entries(SEED_ADDITIONS).some(([v, ids]) => Number(v) > version && ids.includes(e.id)));
     const tx = this.db.transaction(['exercises', 'meta'], 'readwrite');
     const store = tx.objectStore('exercises');
-    const existing = new Set(await store.getAllKeys());
-    // Noms et synonymes corrigés par une version, seulement s'ils n'ont pas été personnalisés.
-    // Seuls le nom et les synonymes de l'exercice changent : identifiant, variantes et historique restent.
-    const updates = new Map<string, Exercise>();
-    if (version > 0) {
-      for (const [v, changes] of Object.entries(SEED_UPDATES)) {
-        if (Number(v) <= version) continue;
-        for (const [id, change] of Object.entries(changes)) {
-          const { from, to } = change;
-          const current = updates.get(id) ?? (await store.get(id));
-          if (!current) continue;
-          // Exercice redéfini (version 9) : toujours corrigé, synonymes ajoutés par l'utilisateur et nom personnalisé gardés.
-          if (change.redefine) updates.set(id, redefineSeedExercise(current, change));
-          else if (sameNaming(current, from)) updates.set(id, { ...current, name: to.name, synonyms: [...to.synonyms] });
-        }
-      }
-      // Groupes secondaires corrigés, seulement s'ils n'ont pas été personnalisés.
-      for (const [v, changes] of Object.entries(SEED_GROUP_UPDATES)) {
-        if (Number(v) <= version) continue;
-        for (const [id, { from, to }] of Object.entries(changes)) {
-          const current = updates.get(id) ?? (await store.get(id));
-          if (current && sameGroups(current.secondaryGroups, from)) updates.set(id, { ...current, secondaryGroups: [...to] });
-        }
-      }
-      // Exercices devenus « à prise » : prise moyenne pour la variante standard, prises manquantes ajoutées une fois.
-      const all = await store.getAll();
-      for (const [v, ids] of Object.entries(SEED_GRIP_EXERCISES)) {
-        if (Number(v) <= version) continue;
-        for (const id of ids) {
-          const current = updates.get(id) ?? all.find((e) => e.id === id);
-          if (current) updates.set(id, addGrips(current, [...all, ...updates.values()]));
-        }
-      }
-      // Variantes ajoutées à un exercice existant (mollets assis, extension poulie à la barre), une seule fois.
-      for (const [v, changes] of Object.entries(SEED_VARIANT_UPDATES)) {
-        if (Number(v) <= version) continue;
-        for (const [id, spec] of Object.entries(changes)) {
-          const current = updates.get(id) ?? all.find((e) => e.id === id);
-          if (!current) continue;
-          const next = addSeedVariants(current, spec);
-          if (next !== current && JSON.stringify(next) !== JSON.stringify(current)) updates.set(id, next);
-        }
-      }
-    }
+    const updates = libraryUpdates(await store.getAll(), version);
     await Promise.all([
-      ...wanted.filter((e) => !existing.has(e.id)).map((e) => store.put(e)),
-      ...[...updates.values()].map((e) => store.put(e)),
+      ...updates.map((e) => store.put(e)),
       tx.objectStore('meta').put(true, 'seeded'),
       tx.objectStore('meta').put(SEED_VERSION, 'seedVersion'),
       tx.done,

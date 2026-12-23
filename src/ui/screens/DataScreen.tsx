@@ -326,9 +326,10 @@ function BackupPreview({ backup, onDone }: { backup: Backup; onDone(outcome: Out
     // Les données actuelles sont sauvegardées avant d'être remplacées.
     const currentBody = await body.snapshot();
     await markExported(downloadBackup({ sessions, exercises, bodyTracking: currentBody ?? undefined, settings: generalSettings, activities, ...storedPlans(localPlans), program: localProgram }));
+    const replacement = planImport(backup, { sessions, exercises }, { mode: 'replace' });
     const ok = await importData({
-      sessions: backup.sessions,
-      exercises: backup.exercises,
+      sessions: replacement.sessions,
+      exercises: replacement.exercises,
       activities: backup.activities,
       ...storedPlans(currentPlans(backupPlans, backup.sessions)),
       program: backup.program ?? null,

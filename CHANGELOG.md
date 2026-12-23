@@ -4,6 +4,13 @@ Ce qui a changé à chaque version de MyFitApp, de la plus récente à la plus a
 
 Les commits sans changement de numéro (documentation, tests, workflow) sont rangés sous la version en cours à ce moment-là.
 
+## 1.68.3 — 23 déc. 2026
+
+« Remplacer mes données » avec une sauvegarde ancienne ne fait plus perdre les ajouts de la bibliothèque (§11.10).
+- Les variantes ajoutées depuis la sauvegarde (pompes mains surélevées…) sont rétablies aussitôt, avec les règles de la mise à jour ; les exercices ajoutés aussi
+- La sauvegarde indique la version de sa bibliothèque (`libraryVersion`, champ facultatif, format 7 inchangé), pour ne pas recréer ce que l'utilisateur a supprimé ; déduite pour une sauvegarde antérieure
+- N'est plus vrai : après un remplacement, la bibliothèque était exactement celle de la sauvegarde
+
 ## 1.68.2 — 23 déc. 2026
 
 Pompes : variante « Mains surélevées » (bibliothèque version 15, §4.0).
