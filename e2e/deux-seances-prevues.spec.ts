@@ -89,10 +89,10 @@ test.describe('Une séance prévue par lieu (version 1.68.0)', () => {
     await pressed(place(page), 'Salle');
     for (const id of ['chest-press', 'extension-triceps-poulie']) await add(page, id);
     await page.getByRole('link', { name: 'Accueil' }).click();
-    // Une seule : l'accueil d'avant, et de quoi préparer l'autre lieu.
-    await expect(page.getByRole('button', { name: 'Démarrer la séance prévue' })).toHaveText('Démarrer la séance prévue');
+    // Une seule : bouton unique et carte, avec leur lieu (version 1.68.1), et de quoi préparer l'autre lieu.
+    await expect(page.getByRole('button', { name: 'Démarrer la séance prévue' })).toHaveText('Démarrer la séance prévueSalle · Pectoraux · Triceps');
     await expect(pair(page)).toHaveCount(0);
-    await expect(page.locator('.plan-summary .action-card-title')).toHaveText(['Ma séance prévue']);
+    await expect(page.locator('.plan-summary .action-card-title')).toHaveText(['Ma séance prévue à la salle']);
 
     // Seconde : l'autre lieu est proposé ; « Salle » ouvre celle qui existe, « Maison » revient à la nouvelle.
     await prepare(page).click();
@@ -150,7 +150,7 @@ test.describe('Une séance prévue par lieu (version 1.68.0)', () => {
     // Celle de la maison est consommée seule ; bouton unique pour celle de la salle.
     await expect.poll(async () => (await readPlans(page)).map(ids)).toEqual([both[0], null]);
     await expect(pair(page)).toHaveCount(0);
-    await expect(page.locator('.plan-summary .action-card-title')).toHaveText(['Ma séance prévue']);
+    await expect(page.locator('.plan-summary .action-card-title')).toHaveText(['Ma séance prévue à la salle']);
     await expect(prepare(page)).toBeVisible();
     await page.getByRole('button', { name: 'Démarrer la séance prévue' }).click();
     session = await activeSession(page);
@@ -238,8 +238,24 @@ test.describe('Une séance prévue par lieu (version 1.68.0)', () => {
     await page.getByRole('button', { name: 'Ajouter à mes données' }).click();
     await expect(page.getByText(/séance prévue ajoutée/)).toBeVisible();
     await page.goto('./#/');
-    await expect(page.getByRole('button', { name: /^Démarrer la séance prévue/ })).toHaveText('Démarrer la séance prévueà la maison');
+    await expect(page.getByRole('button', { name: /^Démarrer la séance prévue/ })).toHaveText('Démarrer la séance prévueMaison · Abdos · Pectoraux');
+    await expect(page.locator('.plan-summary .action-card-title')).toHaveText(['Ma séance prévue à la maison']);
     await expect(pair(page)).toHaveCount(0);
+
+    // Bouton unique, titre le plus long (trois groupes) : lieu et groupes entiers aux quatre tailles.
+    await writeMeta(page, [['plan', { ...(PLANS[0]![1] as SessionPlan), location: 'maison' }]]);
+    await reloadAfterWrites(page);
+    await expect(page.locator('[data-home-start]')).toHaveText('Démarrer la séance prévueMaison · Pectoraux · Triceps · Jambes');
+    for (const [width, height, large] of SIZES) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate((on) => (document.documentElement.style.fontSize = on ? '115%' : ''), large);
+      const cut = await page.evaluate(() => {
+        const button = document.querySelector('[data-home-start]')!;
+        const clipped = [button, ...button.children].some((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1);
+        return clipped || document.documentElement.scrollWidth > document.documentElement.clientWidth;
+      });
+      expect(cut, `${width} px${large ? ', texte à 115 %' : ''}`).toBe(false);
+    }
   });
 
   test('384. Accueil le plus chargé avec deux séances prévues : les deux boutons à l’écran sans défiler', async ({ page }) => {

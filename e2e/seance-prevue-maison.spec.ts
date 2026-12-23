@@ -83,7 +83,7 @@ test.describe('Séance prévue à la maison (version 1.63.0)', () => {
     await expect(placeFree.getByRole('button', { name: 'Salle' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('button', { name: 'Démarrer une séance', exact: true })).toBeVisible();
     await placeFree.getByRole('button', { name: 'Maison' }).click();
-    await expect(page.getByRole('button', { name: /^Démarrer la séance prévue/ })).toHaveText('Démarrer la séance prévueà la maison');
+    await expect(page.getByRole('button', { name: /^Démarrer la séance prévue/ })).toHaveText('Démarrer la séance prévueMaison · Biceps · Pectoraux');
     await placeFree.getByRole('button', { name: 'Salle' }).click();
     await expect(page.getByRole('button', { name: 'Démarrer une séance', exact: true })).toBeVisible();
     // À 9 h 59 : « Maison » proposée d'office, la séance prévue à la maison démarre en un appui.
@@ -91,7 +91,7 @@ test.describe('Séance prévue à la maison (version 1.63.0)', () => {
     await reloadAfterWrites(page);
     await expect(placeFree.getByRole('button', { name: 'Maison' })).toHaveAttribute('aria-pressed', 'true');
     const start = page.getByRole('button', { name: /^Démarrer la séance prévue/ });
-    await expect(start).toHaveText('Démarrer la séance prévueà la maison');
+    await expect(start).toHaveText('Démarrer la séance prévueMaison · Biceps · Pectoraux');
     await start.click();
 
     const session = await activeSession(page);

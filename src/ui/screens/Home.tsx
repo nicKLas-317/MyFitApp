@@ -167,7 +167,10 @@ export function Home() {
                   {place} · {chosen.programSession.title}
                 </span>
               ) : (
-                planAtHome(chosen.plan) && <span className="chrono-inline">à la maison</span>
+                // Séance prévue (version 1.68.1) : toujours son lieu, puis ses groupes.
+                <span className="start-pair-title">
+                  {place} · {titleOf(chosen.plan)}
+                </span>
               )}
             </button>
           )}
@@ -190,9 +193,9 @@ export function Home() {
         {completeButton}
         {!active &&
           shownPlans.map((plan) => {
-            // Carte « Ma séance prévue » (version 1.40.0) : tout le cadre ouvre la préparation. À deux, chacune son lieu.
+            // Carte « Ma séance prévue » (version 1.40.0) : tout le cadre ouvre la préparation ; toujours son lieu (1.68.1).
             const at = planAtHome(plan) ? 'maison' : 'salle';
-            const title = `Ma séance prévue${at === 'maison' || bothPlans ? ` à la ${at}` : ''}`;
+            const title = `Ma séance prévue à la ${at}`;
             return (
               <button
                 key={plan.id}

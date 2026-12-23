@@ -171,7 +171,7 @@ test.describe('Fiche depuis la séance prévue (version 1.48.0)', () => {
     await expect(summary).toHaveText('Tapis de marche · inclinaison neutre · 10 min · Chest press · Pec deck · Leg extension · Élévations latérales haltères · Extension triceps poulie — Corde · Curl biceps haltères');
     // Aucun lien vers une fiche : toute la carte ouvre la préparation, comme en version 1.40.0.
     await expect(page.locator('.home-actions a')).toHaveCount(0);
-    const cardButton = page.getByRole('button', { name: /^Ma séance prévue : / });
+    const cardButton = page.getByRole('button', { name: /^Ma séance prévue à la salle : / });
     await expect(cardButton).toHaveClass(/plan-summary/);
     await summary.getByText('Leg extension', { exact: false }).click();
     await expect(page).toHaveURL(/#\/seance-prevue$/);

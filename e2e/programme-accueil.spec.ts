@@ -102,7 +102,7 @@ test.describe('Programme de la semaine sur l’accueil (version 1.65.0)', () => 
     const plan: SessionPlan = { id: 'plan', createdAt: ts('2026-12-20T09:00:00'), updatedAt: ts('2026-12-20T09:00:00'), items: [{ kind: 'exercise', variantId: 'chest-press' }] };
     await writeMeta(page, [['plan', plan]]);
     await reloadAfterWrites(page);
-    await expect(start(page)).toHaveText('Démarrer la séance prévue');
+    await expect(start(page)).toHaveText('Démarrer la séance prévueSalle · Pectoraux');
     await expect(chips(page)).toHaveText(['Ma séance prévue', '3. Jambes', '4. Dos']);
     await expect(page.getByTestId('plan-summary')).toHaveText('Chest press');
 

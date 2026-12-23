@@ -4,6 +4,12 @@ Ce qui a changé à chaque version de MyFitApp, de la plus récente à la plus a
 
 Les commits sans changement de numéro (documentation, tests, workflow) sont rangés sous la version en cours à ce moment-là.
 
+## 1.68.1 — 23 déc. 2026
+
+Une seule séance prévue indique toujours son lieu (§5.9).
+- Carte « Ma séance prévue à la salle » ou « Ma séance prévue à la maison » ; sous « Démarrer la séance prévue », le lieu et les groupes (« Salle · Pectoraux · Triceps »)
+- N'est plus vrai : une séance prévue à la salle sans lieu sur la carte ni sur le bouton ; « à la maison » seul sous le bouton
+
 ## 1.68.0 — 23 déc. 2026
 
 Une séance prévue par lieu : jusqu'à deux en même temps, une à la salle et une à la maison (§5.9).
