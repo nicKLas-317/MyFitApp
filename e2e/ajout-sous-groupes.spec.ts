@@ -133,7 +133,7 @@ test.describe('Liste d’ajout par sous-groupe (version 1.58.0)', () => {
     // Pectoraux : les dips, réglés en pectoraux, dans « Bas » (pectoraux bas 3 séries sur 4 semaines).
     await filter(page, 'Pectoraux');
     await expect(page.locator('.pick-tier')).toHaveText(['Haut · 0 série', 'Milieu · 0 série', 'Bas · 3 séries']);
-    expect((await sections(page))[2]!.rows).toEqual([['dips-assistes', 'il y a 12 j'], ['ecarte-poulie', 'jamais fait']]);
+    expect((await sections(page))[2]!.rows).toEqual([['dips-assistes', 'il y a 12 j'], ['ecarte-poulie', 'jamais fait'], ['pompes--mains-surelevees', 'jamais fait']]);
     await expectReadable(page);
 
     // Recherche : rien ne change (une seule liste, sans sections).

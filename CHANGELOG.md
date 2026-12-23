@@ -4,6 +4,14 @@ Ce qui a changé à chaque version de MyFitApp, de la plus récente à la plus a
 
 Les commits sans changement de numéro (documentation, tests, workflow) sont rangés sous la version en cours à ce moment-là.
 
+## 1.68.2 — 23 déc. 2026
+
+Pompes : variante « Mains surélevées » (bibliothèque version 15, §4.0).
+- Mains sur un banc, corps incliné tête en haut ; poids du corps, 2 séries de 10 à 40 rép., historique et progression à part ; ajoutée une seule fois à une appli déjà installée
+- Sous-groupes propres à la variante : pectoraux bas 1, épaules avant ½, triceps latérale ½ (les autres pompes : milieu) ; articulations des pompes (épaule 1, coude ½)
+- Export pour le coach : la variante est dans la bibliothèque, et les sous-groupes y sont donnés par variante quand ils diffèrent
+- N'est plus vrai : deux variantes de pompes seulement ; toutes les variantes d'un exercice de la bibliothèque avec les mêmes sous-groupes
+
 ## 1.68.1 — 23 déc. 2026
 
 Une seule séance prévue indique toujours son lieu (§5.9).

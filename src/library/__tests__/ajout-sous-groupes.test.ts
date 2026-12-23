@@ -112,7 +112,7 @@ describe('Liste d’ajout par sous-groupe, avec un filtre de groupe (version 1.5
     expect(maison[1]!.never.find((n) => n.item.variant.id === 'tirage-vertical')!.elsewhere).toBe(true);
     // Pectoraux : les dips en pectoraux (réglage de l'utilisateur) sont dans « Bas » ; sans le réglage, pas du tout.
     const pecs = sections('pectoraux', false, SEED_EXERCISES.map(dipsPecs));
-    expect(ids(pecs.find((s) => s.sub.id === 'pec-bas')!.never)).toEqual(['dips-assistes', 'ecarte-poulie']);
+    expect(ids(pecs.find((s) => s.sub.id === 'pec-bas')!.never)).toEqual(['dips-assistes', 'ecarte-poulie', 'pompes--mains-surelevees']);
     expect(sections('pectoraux').flatMap((s) => ids(s.never))).not.toContain('dips-assistes');
     // Un sous-groupe sans exercice n'a pas de section ; à égalité de séries, l'ordre des sous-groupes.
     expect(sections('pectoraux', false, SEED_EXERCISES, []).map((s) => s.sub.id)).toEqual(['pec-haut', 'pec-milieu', 'pec-bas']);

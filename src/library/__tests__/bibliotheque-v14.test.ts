@@ -65,7 +65,7 @@ describe('Type d’un exercice et la chaise (version 1.31.0)', () => {
   });
 
   it('276. La chaise (bibliothèque version 14) : durée de 20 à 90 s, cible de départ 3 × 45 s ; jambes, abdominaux en secondaire ; recherche, import, progression, récapitulatif, base existante et sauvegarde', async () => {
-    expect(SEED_VERSION).toBe(14);
+    expect(SEED_VERSION).toBeGreaterThanOrEqual(14);
     expect(SEED_ADDITIONS[14]).toEqual(['chaise']);
     const chair = LIB.find((e) => e.id === 'chaise')!;
     expect(chair).toMatchObject({

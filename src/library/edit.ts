@@ -188,7 +188,7 @@ export function addGrips(exercise: Exercise, exercises: readonly Exercise[]): Ex
  */
 export function addSeedVariants(
   exercise: Exercise,
-  spec: { standard: { name: string; synonyms: readonly string[] }; others: readonly { suffix: string; name: string; synonyms: readonly string[] }[] },
+  spec: { standard: { name: string; synonyms: readonly string[] }; others: readonly { suffix: string; name: string; synonyms: readonly string[]; config?: Partial<VariantConfig> }[] },
 ): Exercise {
   const known = (v: Variant) => normalizeName(v.name);
   const variants = exercise.variants.map((v) => {
@@ -200,7 +200,7 @@ export function addSeedVariants(
   for (const other of spec.others) {
     const id = `${exercise.id}--${other.suffix}`;
     if (variants.some((v) => v.id === id || known(v) === normalizeName(other.name))) continue;
-    variants.push({ id, name: other.name, synonyms: [...other.synonyms], archived: false });
+    variants.push({ id, name: other.name, synonyms: [...other.synonyms], archived: false, ...(other.config ? { config: { ...other.config } } : {}) });
   }
   return { ...exercise, variants };
 }

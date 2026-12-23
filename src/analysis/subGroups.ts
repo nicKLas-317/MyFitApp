@@ -285,6 +285,14 @@ export function deduceSubGroups(exercise: Pick<Exercise, 'name' | 'primaryGroup'
   return out;
 }
 
+/**
+ * Variantes de la bibliothèque qui visent une autre partie que leur exercice, par identifiant de variante : pompes mains
+ * surélevées (corps incliné, tête en haut), bas des pectoraux (demande de l'utilisateur, version 1.68.2).
+ */
+export const VARIANT_SUB_GROUPS: Readonly<Record<string, SubGroupWeights>> = {
+  'pompes--mains-surelevees': { 'pec-bas': 1, 'tri-laterale': H, 'ep-avant': H },
+};
+
 /** Groupes de la bibliothèque initiale, par identifiant d'exercice : la référence de la correspondance du code. */
 const SEED_GROUPS = new Map(SEED_EXERCISES.map((e) => [e.id, e]));
 
@@ -342,12 +350,12 @@ export function followGroups(
 }
 
 /**
- * Sous-groupes d'un exercice-variante : la correspondance du code, qui suit les groupes choisis (version 1.59.0), sinon
+ * Sous-groupes d'un exercice-variante : la correspondance du code (celle de la variante si elle en a une), qui suit les groupes choisis (version 1.59.0), sinon
  * la déduction.
  */
-export function subGroupWeights(exercise: Pick<Exercise, 'id' | 'name' | 'primaryGroup' | 'secondaryGroups'>, variant?: Pick<Variant, 'name'>): SubGroupWeights {
+export function subGroupWeights(exercise: Pick<Exercise, 'id' | 'name' | 'primaryGroup' | 'secondaryGroups'>, variant?: Pick<Variant, 'name'> & { id?: string }): SubGroupWeights {
   const variantName = variant && variant.name !== 'Standard' ? variant.name : '';
-  const known = EXERCISE_SUB_GROUPS[exercise.id];
+  const known = (variant?.id !== undefined ? VARIANT_SUB_GROUPS[variant.id] : undefined) ?? EXERCISE_SUB_GROUPS[exercise.id];
   if (known) {
     const reference = SEED_GROUPS.get(exercise.id);
     return reference ? followGroups(exercise, known, reference, variantName) : known;

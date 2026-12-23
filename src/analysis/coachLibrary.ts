@@ -55,10 +55,15 @@ export function jointsText(exercise: Exercise): string {
   return parts.length > 0 ? parts.join(', ') : 'aucune';
 }
 
-/** Une valeur par variante : la même pour toutes, sinon « Barre : … ; Haltères : … ». */
+/**
+ * Une valeur par variante : la même pour toutes, sinon « Barre : … ; Haltères : … », les variantes de même valeur
+ * ensemble (« Classiques, Sur les genoux : … ; Mains surélevées : … », version 1.68.2).
+ */
 function perVariant(values: { label: string; value: string }[], separator: string): string {
   if (new Set(values.map((v) => v.value)).size <= 1) return values[0]?.value ?? '';
-  return values.map((v) => `${v.label}${separator}${v.value}`).join(' ; ');
+  const labels = new Map<string, string[]>();
+  for (const v of values) labels.set(v.value, [...(labels.get(v.value) ?? []), v.label]);
+  return [...labels].map(([value, names]) => `${names.join(', ')}${separator}${value}`).join(' ; ');
 }
 
 interface LastDone {

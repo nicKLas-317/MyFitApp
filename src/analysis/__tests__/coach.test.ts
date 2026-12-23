@@ -339,7 +339,7 @@ describe('Export pour le coach (version 1.46.0)', () => {
     expect(entry('Développé incliné')).toMatchObject({ type: 'Barre : charge ; Haltères : haltères', sous_groupes: 'pectoraux haut 1, épaules avant ½, triceps latérale ½', variantes: ['Barre', 'Haltères'], deja_fait: false });
     expect(entry('Curl biceps haltères')).toMatchObject({ type: 'haltères', sous_groupes: 'biceps longue ½, biceps courte ½', articulations: 'coude 1', deja_fait: true });
     expect(entry('Planche')).toMatchObject({ type: 'durée', sous_groupes: 'abdominaux transverse 1, abdominaux grand droit ½', articulations: 'aucune' });
-    expect(entry('Pompes')).toMatchObject({ type: 'poids du corps', variantes: ['Classiques', 'Sur les genoux'], deja_fait: false });
+    expect(entry('Pompes')).toMatchObject({ type: 'poids du corps', variantes: ['Classiques', 'Sur les genoux', 'Mains surélevées'], deja_fait: false });
     expect(entry('La chaise')).toMatchObject({ type: 'durée', sous_groupes: 'quadriceps 1, abdominaux transverse ½', articulations: 'genou 1' });
     expect(entry('Pec deck')).not.toHaveProperty('variantes');
     // Variante archivée absente.

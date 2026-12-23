@@ -34,8 +34,8 @@ describe('Bibliothèque version 13 : pompes au poids du corps (version 1.27.0)',
     expect(SEED_ADDITIONS[13]).toEqual(['pompes']);
     const pompes = LIB.find((e) => e.id === 'pompes')!;
     expect(pompes).toMatchObject({ name: 'Pompes', primaryGroup: 'pectoraux', secondaryGroups: ['triceps', 'epaules'], equipment: 'poids du corps' });
-    // Deux variantes seulement, chacune avec son suivi.
-    expect(pompes.variants.map((v) => [v.id, v.name])).toEqual([['pompes', 'Classiques'], [KNEES, 'Sur les genoux']]);
+    // Trois variantes (mains surélevées : version 15, test 385), chacune avec son suivi.
+    expect(pompes.variants.map((v) => [v.id, v.name])).toEqual([['pompes', 'Classiques'], [KNEES, 'Sur les genoux'], ['pompes--mains-surelevees', 'Mains surélevées']]);
     const refs = indexVariants(LIB);
     expect(displayName(refs.get('pompes'))).toBe('Pompes — Classiques');
     expect(displayName(refs.get(KNEES))).toBe('Pompes — Sur les genoux');
@@ -46,7 +46,7 @@ describe('Bibliothèque version 13 : pompes au poids du corps (version 1.27.0)',
     });
 
     // Recherche : synonymes ; « pompes genoux » et « knee push-up » ne trouvent que les genoux.
-    for (const q of ['pompes', 'push-up', 'pushups', 'push up']) expect(ids(q).slice(0, 2), q).toEqual(['pompes', KNEES]);
+    for (const q of ['pompes', 'push-up', 'pushups', 'push up']) expect(ids(q).slice(0, 3), q).toEqual(['pompes', 'pompes--mains-surelevees', KNEES]);
     for (const q of ['pompes genoux', 'knee push-up', 'pompes sur les genoux']) expect(ids(q), q).toEqual([KNEES]);
     expect(ids('pompes classiques')).toEqual(['pompes']);
     expect(ids('pectoraux')).toEqual(expect.arrayContaining(['pompes', KNEES]));

@@ -1,8 +1,8 @@
 # Inventaire de la bibliothèque d’exercices
 
-Bibliothèque initiale de l’application (**version 14**, application 1.31.0 ; illustrations à jour de l’application 1.40.3), telle qu’installée sur un nouvel appareil, et ajoutée une seule fois à une base existante. Les exercices et variantes créés ou modifiés ensuite dans l’application n’y figurent pas. Les règles détaillées sont dans `CLAUDE.md` (§4 à §4.5, §7.12 à §7.14) ; ce document en est l’inventaire : synonymes, matériel, type, plage et source des illustrations.
+Bibliothèque initiale de l’application (**version 15**, application 1.68.2 ; illustrations à jour de l’application 1.40.3), telle qu’installée sur un nouvel appareil, et ajoutée une seule fois à une base existante. Les exercices et variantes créés ou modifiés ensuite dans l’application n’y figurent pas. Les règles détaillées sont dans `CLAUDE.md` (§4 à §4.5, §7.12 à §7.14) ; ce document en est l’inventaire : synonymes, matériel, type, plage et source des illustrations.
 
-**51 exercices, 62 variantes** : une variante standard par exercice ; trois prises pour chacun des trois tirages (la variante standard y est la prise moyenne, §4.3.1) ; et une variante distincte, avec son propre historique, quand deux versions ne sont pas comparables : mollets machine debout / assis, extension triceps poulie corde / barre, développé incliné barre / haltères, oiseau machine / haltères, pompes classiques / sur les genoux.
+**51 exercices, 63 variantes** : une variante standard par exercice ; trois prises pour chacun des trois tirages (la variante standard y est la prise moyenne, §4.3.1) ; et une variante distincte, avec son propre historique, quand deux versions ne sont pas comparables : mollets machine debout / assis, extension triceps poulie corde / barre, développé incliné barre / haltères, oiseau machine / haltères, pompes classiques / sur les genoux / mains surélevées.
 
 Versions de la bibliothèque depuis l’inventaire précédent (version 10) :
 
@@ -10,6 +10,7 @@ Versions de la bibliothèque depuis l’inventaire précédent (version 10) :
 - **Version 12** (1.25.0) : planche (gainage), en secondes.
 - **Version 13** (1.27.0) : pompes, classiques et sur les genoux, au poids du corps, 2 séries.
 - **Version 14** (1.31.0) : la chaise (wall sit), en secondes, de 20 à 90 s, cible de départ 3 × 45 s.
+- **Version 15** (1.68.2) : pompes mains surélevées (mains sur un banc, corps incliné tête en haut), au poids du corps, 2 séries.
 
 ## Lecture du tableau
 
@@ -19,7 +20,7 @@ Versions de la bibliothèque depuis l’inventaire précédent (version 10) :
 - **Salle et maison** (§5.10, §7.14) : un exercice à charge a deux suivis, l’un à la salle, l’autre à la maison (plage de 8 à 15 répétitions par défaut, réglable), avec leurs paliers, compteurs et records séparés ; au poids du corps et en durée, un seul suivi, quel que soit le lieu.
 - **Groupes** : « Jambes » a des sous-groupes (quadriceps, ischio-jambiers, mollets, fessiers, adducteurs), indiqués en groupe secondaire ; tous comptent dans « Jambes » au récapitulatif hebdomadaire. Un groupe secondaire doit être réellement sollicité, puisqu’il compte pour ½ séance (travail indirect) au récapitulatif ; version 10 : les trois écartés n’ont plus les épaules en secondaire. Les abdominaux ne sont jamais groupe secondaire, sauf pour la chaise (gainage pendant l’exercice, choix de l’utilisateur).
 - **Matériel** : « kettlebell », comme haltères, barre, poulie ou machine, départage les résultats de la recherche (« squat KB »).
-- **Illustration** : « dessin » (source et licence indiquées) ou « pictogramme » (dessin SVG de l’application, par matériel et groupe). Une variante sans dessin propre reprend celui de son exercice, sauf les pompes sur les genoux (le dessin des pompes classiques serait trompeur).
+- **Illustration** : « dessin » (source et licence indiquées) ou « pictogramme » (dessin SVG de l’application, par matériel et groupe). Une variante sans dessin propre reprend celui de son exercice, sauf les pompes sur les genoux et mains surélevées (le dessin des pompes classiques serait trompeur).
 - **Synonymes** : noms français et anglais reconnus par la recherche et l’import (le nom de l’exercice est toujours reconnu).
 
 | Exercice | Variante | Synonymes (FR et EN) | Groupe principal | Groupes secondaires | Matériel | Type | Charge notée | Séries et plage | Illustration |
@@ -85,9 +86,10 @@ Versions de la bibliothèque depuis l’inventaire précédent (version 10) :
 | Planche | Standard | Gainage, Gainage ventral, Gainage planche, Plank, Front plank | Abdominaux | — | poids du corps | durée | — | 3 × 20 à 60 s | pictogramme |
 | Pompes | Classiques | Push-up, Pushups, Pompes classiques, Push-up classique | Pectoraux | Triceps, Épaules | poids du corps | poids du corps | — | 2 × 10 à 40 rép. | dessin — Everkinetic, CC BY-SA 4.0, everkinetic/data ([1](https://github.com/everkinetic/data/blob/main/src/images-web/push-ups-1.png), [2](https://github.com/everkinetic/data/blob/main/src/images-web/push-ups-2.png)) |
 | Pompes | Sur les genoux | Pompes genoux, Pompes sur les genoux, Knee push-up | Pectoraux | Triceps, Épaules | poids du corps | poids du corps | — | 2 × 10 à 40 rép. | pictogramme |
+| Pompes | Mains surélevées | Pompes mains surélevées, Pompes surélevées, Pompes inclinées, Pompes sur un banc, Incline push-up | Pectoraux | Triceps, Épaules | poids du corps | poids du corps | — | 2 × 10 à 40 rép. | pictogramme |
 | La chaise | Standard | Chaise, Wall sit, Chaise contre le mur | Jambes | Abdominaux | poids du corps | durée | — | 3 × 20 à 90 s, départ 3 × 45 s | pictogramme |
 
-## Exercices et variantes avec un pictogramme seulement (16)
+## Exercices et variantes avec un pictogramme seulement (17)
 
 Aucun dessin sous licence vérifiable et fidèle n’a été trouvé pour ces exercices (voir docs/illustrations.md) :
 
@@ -105,5 +107,6 @@ Aucun dessin sous licence vérifiable et fidèle n’a été trouvé pour ces ex
 - **Crunch oblique touche talons** (Abdominaux, poids du corps) : aucun dessin (« cross-body crunch » est un autre mouvement)
 - **Planche** (Abdominaux, poids du corps) : everkinetic/data n’a que la planche latérale, un autre mouvement
 - **Pompes — Sur les genoux** (Pectoraux, poids du corps) : aucun dessin ; celui des pompes classiques, en appui sur les pieds, serait trompeur
+- **Pompes — Mains surélevées** (Pectoraux, poids du corps) : aucun dessin ; celui des pompes classiques, mains au sol, serait trompeur
 - **La chaise** (Jambes, poids du corps) : aucun dessin ajouté, faute de source vérifiée
 - **Presse à cuisses** (Jambes, machine) : depuis la version 1.40.2 ; le dessin d'Everkinetic montrait une presse inclinée à 45°, alors que la presse de l'utilisateur est horizontale (assis, on pousse droit devant) ; aucun dessin libre de presse horizontale

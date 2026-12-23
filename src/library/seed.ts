@@ -46,6 +46,8 @@ interface SeedVariant {
   suffix: string;
   name: string;
   synonyms: string[];
+  /** Réglages d'une variante ajoutée à une base existante (version 15) ; sinon ceux de `withVariants`. */
+  config?: Partial<VariantConfig>;
 }
 
 /**
@@ -64,6 +66,16 @@ function withVariants(e: Exercise, standard: { name: string; synonyms: string[] 
     ],
   };
 }
+
+/** Pompes (version 13), au poids du corps, 2 séries ; mains surélevées (sur un banc, tête en haut) : version 15. */
+const POMPES_CONFIG: Partial<VariantConfig> = { bodyweight: true, sets: 2 };
+const POMPES_STANDARD = { name: 'Classiques', synonyms: ['Pompes classiques', 'Push-up classique'] };
+const POMPES_SURELEVEES: SeedVariant = {
+  suffix: 'mains-surelevees',
+  name: 'Mains surélevées',
+  synonyms: ['Pompes mains surélevées', 'Pompes surélevées', 'Pompes inclinées', 'Pompes sur un banc', 'Incline push-up'],
+  config: POMPES_CONFIG,
+};
 
 /** Variantes standard nommées et variantes ajoutées par la version 8, aussi installées sur une base existante. */
 const MOLLETS_VARIANTS = {
@@ -188,12 +200,13 @@ export const SEED_EXERCISES: readonly Exercise[] = [
     bodyweight: true,
     seconds: true,
   }),
-  // Version 13. Pompes au poids du corps (10 à 40), 2 séries par défaut ; classiques et sur les genoux : deux suivis.
+  // Version 13. Pompes au poids du corps (10 à 40), 2 séries par défaut ; un suivi par variante
+  // (classiques, sur les genoux et, version 15, mains surélevées).
   withVariants(
-    exercise('pompes', 'Pompes', ['Push-up', 'Pushups'], 'pectoraux', ['triceps', 'epaules'], 'poids du corps', { bodyweight: true, sets: 2 }),
-    { name: 'Classiques', synonyms: ['Pompes classiques', 'Push-up classique'] },
-    [{ suffix: 'genoux', name: 'Sur les genoux', synonyms: ['Pompes genoux', 'Pompes sur les genoux', 'Knee push-up'] }],
-    { bodyweight: true, sets: 2 },
+    exercise('pompes', 'Pompes', ['Push-up', 'Pushups'], 'pectoraux', ['triceps', 'epaules'], 'poids du corps', { ...POMPES_CONFIG }),
+    POMPES_STANDARD,
+    [{ suffix: 'genoux', name: 'Sur les genoux', synonyms: ['Pompes genoux', 'Pompes sur les genoux', 'Knee push-up'] }, POMPES_SURELEVEES],
+    POMPES_CONFIG,
   ),
   // Version 14 (1.31.0). La chaise (wall sit), en secondes : 20 à 90 s, cible de départ 3 × 45 s.
   exercise('chaise', 'La chaise', ['Chaise', 'Wall sit', 'Chaise contre le mur'], 'jambes', ['abdominaux'], 'poids du corps', {
@@ -206,7 +219,7 @@ export const SEED_EXERCISES: readonly Exercise[] = [
 ];
 
 /** Version de la bibliothèque initiale ; chaque version ajoute des exercices (jamais de suppression). */
-export const SEED_VERSION = 14;
+export const SEED_VERSION = 15;
 
 /**
  * Exercices devenus « à prise » à une version donnée : sur une base existante, leur variante standard prend le nom
@@ -249,6 +262,8 @@ export const SEED_VARIANT_UPDATES: Readonly<
     'mollets-machine': MOLLETS_VARIANTS,
     'extension-triceps-poulie': TRICEPS_POULIE_VARIANTS,
   },
+  // Version 15 (1.68.2) : pompes mains surélevées.
+  15: { pompes: { standard: POMPES_STANDARD, others: [POMPES_SURELEVEES] } },
 };
 
 /** Nom et synonymes d'un exercice de la bibliothèque initiale, à une version donnée. */
